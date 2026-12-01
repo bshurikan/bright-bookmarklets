@@ -12,7 +12,7 @@
 //   { __bmlRunOnMatch, __bmlStash? }    → reuse/open matching tab, stash, run; helper may
 //                                        return { __bmlResumeCaller, __bmlStash } to continue here
 
-importScripts('storage.js', 'file-link.js', 'github-sync.js');
+importScripts('storage.js', 'file-link.js', 'github-sync.js', 'extension-update.js');
 
 function openFileBridge(op) {
   const url = chrome.runtime.getURL('file-bridge.html?op=' + encodeURIComponent(op || 'import'));
@@ -61,6 +61,7 @@ async function tryRefreshInServiceWorker() {
 
 chrome.runtime.onInstalled.addListener((details) => {
   bmlEnsureGithubAlarm();
+  bmlCheckExtensionUpdate().catch(() => {});
   bmlSeedBundledBookmarkletsIfEmpty()
     .then(seed => {
       if (seed?.seeded) {
@@ -84,13 +85,16 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 chrome.runtime.onStartup.addListener(() => {
   bmlEnsureGithubAlarm();
+  bmlCheckExtensionUpdate().catch(() => {});
 });
 
 if (chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== BML_GITHUB_ALARM) return;
     bmlSyncBookmarkletsFromGithub({ apply: false })
-      .catch(err => console.warn('[Bright Bookmarklets] GitHub check failed:', err?.message || err));
+      .catch(err => console.warn('[Bright Bookmarklets] GitHub library check failed:', err?.message || err));
+    bmlCheckExtensionUpdate()
+      .catch(err => console.warn('[Bright Bookmarklets] Extension update check failed:', err?.message || err));
   });
 }
 
@@ -700,6 +704,41 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'BML_GITHUB_UPDATE') {
     bmlSyncBookmarkletsFromGithub({ apply: true, force: !!msg.force })
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_EXT_UPDATE_STATUS') {
+    bmlGetExtensionUpdateMeta()
+      .then(meta => sendResponse({
+        ok: true,
+        meta: meta || {
+          localVersion: chrome.runtime.getManifest().version,
+          updateAvailable: false
+        }
+      }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_EXT_UPDATE_CHECK') {
+    bmlCheckExtensionUpdate()
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_EXT_UPDATE_DOWNLOAD') {
+    Promise.resolve(msg.meta ? msg.meta : bmlGetExtensionUpdateMeta())
+      .then(meta => bmlOpenExtensionDownload(meta))
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_EXT_UPDATE_DISMISS') {
+    bmlDismissExtensionUpdate(msg.version)
       .then(res => sendResponse(res))
       .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
     return true;

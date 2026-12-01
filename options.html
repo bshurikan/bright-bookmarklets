@@ -557,13 +557,60 @@
     .token-desc code { font-family: 'Consolas', monospace; color: var(--text-secondary); font-size: 11px; }
 
     /* ── Export / Import ── */
-    .export-import-row { display: flex; gap: 10px; }
+    .export-import-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .export-btn {
-      flex: 1; padding: 10px; background: var(--raised); border: 1px solid var(--border-strong);
+      flex: 1; min-width: 140px; padding: 10px; background: var(--raised); border: 1px solid var(--border-strong);
       border-radius: 8px; color: var(--text-secondary); font-size: 13px; font-weight: 500;
-      cursor: pointer; transition: background .15s, color .15s; font-family: inherit;
+      cursor: pointer; transition: background .15s, color .15s, border-color .15s; font-family: inherit;
     }
-    .export-btn:hover { background: var(--active); color: var(--text); }
+    .export-btn:hover:not(:disabled) { background: var(--active); color: var(--text); }
+    .export-btn:disabled { opacity: .45; cursor: default; }
+    .export-btn.primary {
+      background: var(--accent-soft, var(--raised));
+      border-color: var(--accent-border, var(--border-strong));
+      color: var(--accent-bright, var(--accent));
+    }
+    .export-btn.primary:hover:not(:disabled) {
+      background: var(--accent-softer, var(--active));
+      box-shadow: var(--accent-glow, none);
+    }
+
+    /* ── Updates (library + extension) ── */
+    .section-header.stacked {
+      flex-direction: column; align-items: flex-start; gap: 6px;
+    }
+    .update-stack { display: flex; flex-direction: column; gap: 12px; }
+    .update-card {
+      background: var(--well, var(--panel));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card, 10px);
+      padding: 14px 16px;
+      backdrop-filter: blur(var(--chrome-blur, 0px));
+    }
+    .update-card.is-attention {
+      border-color: var(--accent-border, var(--accent));
+      box-shadow: var(--accent-glow, none);
+    }
+    .update-card-top {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      margin-bottom: 6px;
+    }
+    .update-card-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px;
+      color: var(--on-sky-title, var(--text-muted));
+    }
+    .update-card-state {
+      font-size: 12px; font-weight: 600; color: var(--on-sky-desc, var(--text-faint));
+      text-align: right;
+    }
+    .update-card-state.ok { color: var(--accent-bright, var(--accent)); }
+    .update-card-state.warn { color: var(--accent-bright, var(--accent)); }
+    .update-card-state.err { color: var(--error-text, #f87171); }
+    .update-card-meta {
+      font-size: 12px; color: var(--on-sky-desc, var(--text-faint));
+      line-height: 1.45; margin-bottom: 12px; min-height: 1.45em;
+    }
+    .update-card .export-import-row { margin-top: 0; }
 
     /* ── Toast ── */
     #toast {
@@ -745,15 +792,35 @@
         </div>
       </div>
       <div class="section">
-        <div class="section-header">
-          <span class="section-title">GitHub library</span>
-          <span class="section-desc">Pull the latest <code>bookmarklets.json</code> from the public repo (keeps your URL-group links).</span>
+        <div class="section-header stacked">
+          <span class="section-title">Updates</span>
+          <span class="section-desc">Sync the bookmarklet library and check for a newer extension zip from GitHub.</span>
         </div>
-        <div class="export-import-row">
-          <button class="export-btn" id="github-update-bml-btn" title="Replace local bookmarklets with GitHub main">☁ Update from GitHub</button>
-          <button class="export-btn" id="github-check-bml-btn" title="Check for a newer bookmarklets.json without applying">Check</button>
+        <div class="update-stack">
+          <div class="update-card" id="github-sync-card">
+            <div class="update-card-top">
+              <span class="update-card-label">Library</span>
+              <span class="update-card-state" id="github-sync-state">…</span>
+            </div>
+            <div class="update-card-meta" id="github-sync-status">Checking library status…</div>
+            <div class="export-import-row">
+              <button class="export-btn" id="github-check-bml-btn" title="Check for a newer bookmarklets.json without applying">Check</button>
+              <button class="export-btn primary" id="github-update-bml-btn" title="Replace local bookmarklets with GitHub main">Update library</button>
+            </div>
+          </div>
+          <div class="update-card" id="ext-update-card">
+            <div class="update-card-top">
+              <span class="update-card-label">Extension</span>
+              <span class="update-card-state" id="ext-update-state">…</span>
+            </div>
+            <div class="update-card-meta" id="ext-update-status">Checking extension version…</div>
+            <div class="export-import-row">
+              <button class="export-btn" id="ext-update-check-btn" title="Compare this build to the latest GitHub release">Check</button>
+              <button class="export-btn primary" id="ext-update-download-btn" title="Download the latest release zip" disabled>Download zip</button>
+              <button class="export-btn" id="ext-update-dismiss-btn" title="Hide this update until a newer one appears" disabled style="display:none">Dismiss</button>
+            </div>
+          </div>
         </div>
-        <p id="github-sync-status" class="section-desc" style="margin-top:10px">Checking sync status…</p>
       </div>
       <div class="section">
         <div class="section-header"><span class="section-title">Data</span></div>

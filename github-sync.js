@@ -87,8 +87,9 @@ async function bmlFetchGithubBookmarkletsText({ etag } = {}) {
 /**
  * Check / optionally apply remote bookmarklets.json.
  * @param {{ apply?: boolean, force?: boolean }} opts
- *   apply=false → check only (sets updateAvailable)
- *   apply=true  → replace local library when remote differs (or force)
+ *   apply=false → check only (sets updateAvailable from content hash)
+ *   apply=true  → replace local library when remote content hash differs
+ *   force=true  → skip If-None-Match (always re-download); still uses content hash
  */
 async function bmlSyncBookmarkletsFromGithub(opts = {}) {
   const apply = !!opts.apply;
@@ -129,7 +130,9 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
   const contentHash = bmlGithubHash(remote.text);
   const payload = bmlParseBookmarkletsJson(remote.text);
   const groupCount = (payload.data.groups || []).length;
-  const sameAsApplied = !force && prevMeta.contentHash && prevMeta.contentHash === contentHash;
+  // `force` only bypasses HTTP etag caching for a fresh download - it must not
+  // skip the content-hash compare, or Check always reports "update available".
+  const sameAsApplied = !!(prevMeta.contentHash && prevMeta.contentHash === contentHash);
 
   if (!apply) {
     const updateAvailable = !sameAsApplied;

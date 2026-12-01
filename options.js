@@ -1213,28 +1213,36 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
   }
 });
 
-function formatGithubSyncStatus(meta) {
-  if (!meta) return 'Not synced yet - use Update from GitHub to pull the public library.';
-  const parts = [];
-  if (meta.updateAvailable) parts.push('Update available');
-  else if (meta.source === 'github' && meta.lastAppliedAt) parts.push('Up to date with GitHub');
-  else if (meta.source === 'bundled') parts.push('Using shipped library');
-  else parts.push('Synced');
+function githubSyncStateLabel(meta) {
+  if (!meta) return { text: 'Not synced', cls: '' };
+  if (meta.lastError) return { text: 'Error', cls: 'err' };
+  if (meta.updateAvailable) return { text: 'Update available', cls: 'warn' };
+  if (meta.source === 'github' && meta.lastAppliedAt) return { text: 'Up to date', cls: 'ok' };
+  if (meta.source === 'bundled') return { text: 'Shipped copy', cls: 'ok' };
+  return { text: 'Synced', cls: 'ok' };
+}
 
-  if (meta.groupCount != null) parts.push(meta.groupCount + ' group' + (meta.groupCount === 1 ? '' : 's'));
-  if (meta.lastAppliedAt) parts.push('applied ' + new Date(meta.lastAppliedAt).toLocaleString());
-  else if (meta.lastCheckedAt) parts.push('checked ' + new Date(meta.lastCheckedAt).toLocaleString());
-  if (meta.lastError) parts.push('last error: ' + meta.lastError);
-  return parts.join(' · ');
+function formatGithubSyncStatus(meta) {
+  if (!meta) return 'Pull bookmarklets.json from the public repo. URL-group links are kept.';
+  const bits = [];
+  if (meta.groupCount != null) bits.push(meta.groupCount + ' group' + (meta.groupCount === 1 ? '' : 's'));
+  if (meta.lastAppliedAt) bits.push('Updated ' + new Date(meta.lastAppliedAt).toLocaleString());
+  else if (meta.lastCheckedAt) bits.push('Checked ' + new Date(meta.lastCheckedAt).toLocaleString());
+  if (meta.lastError) bits.push(meta.lastError);
+  return bits.join(' · ') || 'Ready to sync from GitHub.';
 }
 
 function refreshGithubStatusUi(meta) {
   const el = document.getElementById('github-sync-status');
-  if (!el) return;
-  el.textContent = formatGithubSyncStatus(meta);
-  el.style.color = meta?.updateAvailable
-    ? 'var(--accent-bright, var(--accent))'
-    : (meta?.lastError ? 'var(--error-text)' : '');
+  const stateEl = document.getElementById('github-sync-state');
+  const card = document.getElementById('github-sync-card');
+  if (el) el.textContent = formatGithubSyncStatus(meta);
+  const state = githubSyncStateLabel(meta);
+  if (stateEl) {
+    stateEl.textContent = state.text;
+    stateEl.className = 'update-card-state' + (state.cls ? ' ' + state.cls : '');
+  }
+  if (card) card.classList.toggle('is-attention', !!meta?.updateAvailable);
 }
 
 function reloadBmlFromStorage(doneMsg, doneType) {
@@ -1360,11 +1368,134 @@ document.getElementById('github-update-bml-btn').addEventListener('click', async
   });
 });
 
+function bmlCompareVersionsLocal(a, b) {
+  const parse = v => String(v || '0').replace(/^v/i, '').split(/[.+-]/).map(p => parseInt(p, 10) || 0);
+  const aa = parse(a);
+  const bb = parse(b);
+  const len = Math.max(aa.length, bb.length);
+  for (let i = 0; i < len; i++) {
+    const d = (aa[i] || 0) - (bb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+function extUpdateStateLabel(meta) {
+  const local = meta?.localVersion || chrome.runtime.getManifest().version;
+  if (meta?.lastError) return { text: 'Error', cls: 'err' };
+  if (meta?.updateAvailable && meta.remoteVersion) {
+    return { text: 'v' + meta.remoteVersion + ' available', cls: 'warn' };
+  }
+  if (meta?.remoteVersion && bmlCompareVersionsLocal(meta.remoteVersion, local) > 0) {
+    return { text: 'Update dismissed', cls: '' };
+  }
+  if (meta?.remoteVersion || meta?.lastCheckedAt) return { text: 'Up to date', cls: 'ok' };
+  return { text: 'v' + local, cls: '' };
+}
+
+function formatExtUpdateStatus(meta) {
+  const local = meta?.localVersion || chrome.runtime.getManifest().version;
+  if (!meta || (!meta.remoteVersion && !meta.lastCheckedAt && !meta.lastError)) {
+    return 'Installed v' + local + '. Download a release zip, unzip, then Load unpacked.';
+  }
+  const bits = ['Installed v' + local];
+  if (meta.updateAvailable && meta.remoteVersion) {
+    bits.push('GitHub has v' + meta.remoteVersion);
+    if (meta.downloadName) bits.push(meta.downloadName);
+  } else if (meta.remoteVersion && bmlCompareVersionsLocal(meta.remoteVersion, local) <= 0) {
+    bits.push('Latest release v' + meta.remoteVersion);
+  }
+  if (meta.lastCheckedAt) bits.push('Checked ' + new Date(meta.lastCheckedAt).toLocaleString());
+  if (meta.lastError) bits.push(meta.lastError);
+  return bits.join(' · ');
+}
+
+function refreshExtUpdateUi(meta) {
+  const el = document.getElementById('ext-update-status');
+  const stateEl = document.getElementById('ext-update-state');
+  const card = document.getElementById('ext-update-card');
+  const downloadBtn = document.getElementById('ext-update-download-btn');
+  const dismissBtn = document.getElementById('ext-update-dismiss-btn');
+  if (el) el.textContent = formatExtUpdateStatus(meta);
+  const state = extUpdateStateLabel(meta);
+  if (stateEl) {
+    stateEl.textContent = state.text;
+    stateEl.className = 'update-card-state' + (state.cls ? ' ' + state.cls : '');
+  }
+  if (card) card.classList.toggle('is-attention', !!meta?.updateAvailable);
+  if (downloadBtn) {
+    const canDownload = !!(meta?.downloadUrl || meta?.releaseUrl);
+    downloadBtn.disabled = !canDownload;
+    downloadBtn.textContent = meta?.updateAvailable ? 'Download update' : 'Download zip';
+    downloadBtn.classList.toggle('primary', !!meta?.updateAvailable);
+  }
+  if (dismissBtn) {
+    const show = !!meta?.updateAvailable;
+    dismissBtn.style.display = show ? '' : 'none';
+    dismissBtn.disabled = !show;
+  }
+}
+
+function requestExtUpdateStatus() {
+  chrome.runtime.sendMessage({ type: 'BML_EXT_UPDATE_STATUS' }, res => {
+    if (chrome.runtime.lastError || !res?.ok) {
+      refreshExtUpdateUi({
+        localVersion: chrome.runtime.getManifest().version,
+        lastError: res?.error || chrome.runtime.lastError?.message || 'Status unavailable'
+      });
+      return;
+    }
+    refreshExtUpdateUi(res.meta);
+  });
+}
+
+document.getElementById('ext-update-check-btn')?.addEventListener('click', () => {
+  const btn = document.getElementById('ext-update-check-btn');
+  if (btn) btn.disabled = true;
+  toast('Checking GitHub Releases…', '');
+  chrome.runtime.sendMessage({ type: 'BML_EXT_UPDATE_CHECK' }, res => {
+    if (btn) btn.disabled = false;
+    if (chrome.runtime.lastError || !res?.ok) {
+      toast(res?.error || chrome.runtime.lastError?.message || 'Update check failed', 'err');
+      requestExtUpdateStatus();
+      return;
+    }
+    refreshExtUpdateUi(res.meta);
+    if (res.updateAvailable) toast('Extension update available: v' + res.meta.remoteVersion, 'ok');
+    else toast('Extension is up to date (v' + (res.meta.localVersion || chrome.runtime.getManifest().version) + ')', 'ok');
+  });
+});
+
+document.getElementById('ext-update-download-btn')?.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'BML_EXT_UPDATE_DOWNLOAD' }, res => {
+    if (chrome.runtime.lastError || !res?.ok) {
+      toast(res?.error || chrome.runtime.lastError?.message || 'Could not open download', 'err');
+      return;
+    }
+    toast(res.message || 'Download started', 'ok');
+  });
+});
+
+document.getElementById('ext-update-dismiss-btn')?.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'BML_EXT_UPDATE_DISMISS' }, res => {
+    if (chrome.runtime.lastError || !res?.ok) {
+      toast(res?.error || chrome.runtime.lastError?.message || 'Dismiss failed', 'err');
+      return;
+    }
+    refreshExtUpdateUi(res.meta);
+    toast('Update dismissed until a newer release', 'ok');
+  });
+});
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes[BML_GITHUB_META_KEY]) {
     refreshGithubStatusUi(changes[BML_GITHUB_META_KEY].newValue || null);
   }
+  if (changes.bml_extension_update) {
+    refreshExtUpdateUi(changes.bml_extension_update.newValue || null);
+  }
 });
 
 requestGithubStatus();
+requestExtUpdateStatus();

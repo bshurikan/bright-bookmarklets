@@ -211,6 +211,7 @@
 #bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
 #bml-add-group-btn:hover,#bml-settings-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
 #bml-settings-btn{font-size:14px}
+#bml-settings-btn.update{color:var(--accent-bright,var(--accent));border-color:var(--accent-border,var(--accent));box-shadow:var(--accent-glow,none)}
 #bml-search-wrap{padding:10px 12px 0;flex-shrink:0}
 #bml-search{width:100%;background:var(--input);border:1px solid var(--border);border-radius:var(--radius-pill);color:var(--text);font-size:12px;padding:8px 12px 8px 30px;outline:none;transition:border-color .2s,box-shadow .2s;background-repeat:no-repeat;background-position:10px center}
 #bml-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring,transparent)}
@@ -410,6 +411,7 @@
     renderGroups();
     updateRefreshButton();
     updateGithubButton();
+    updateExtUpdateButton();
   }
 
   /* ─── Render ─────────────────────────────────────────────────────── */
@@ -748,6 +750,7 @@
     document.removeEventListener('pointerdown', onOutsidePointerDown, true);
     if (sidebarOpen) {
       document.addEventListener('pointerdown', onOutsidePointerDown, true);
+      updateExtUpdateButton();
       // Canvas sizes while closed can be stale — redraw once the panel is on-screen.
       if (typeof bmlRefreshAuroraSkies === 'function') {
         requestAnimationFrame(() => bmlRefreshAuroraSkies());
@@ -1291,6 +1294,26 @@
     });
   }
 
+  let extUpdateToastShown = false;
+  function updateExtUpdateButton() {
+    const btn = getEl('bml-settings-btn');
+    if (!btn) return;
+    chrome.storage.local.get('bml_extension_update', r => {
+      const meta = r.bml_extension_update;
+      if (meta?.updateAvailable && meta.remoteVersion) {
+        btn.title = 'Extension update available (v' + meta.remoteVersion + ') - open Settings';
+        btn.classList.add('update');
+        if (sidebarOpen && !extUpdateToastShown) {
+          extUpdateToastShown = true;
+          showToast('Extension update available: v' + meta.remoteVersion, 'success');
+        }
+      } else {
+        btn.title = 'Settings';
+        btn.classList.remove('update');
+      }
+    });
+  }
+
   async function updateFromGithub() {
     const hasLocal = !!(data?.groups?.length);
     if (hasLocal) {
@@ -1457,6 +1480,7 @@
     }
     if (changes.bml_linked_file) updateRefreshButton();
     if (changes.bml_github_sync) updateGithubButton();
+    if (changes.bml_extension_update) updateExtUpdateButton();
     if (changes.bml_file_op_result?.newValue) {
       const r = changes.bml_file_op_result.newValue;
       if (r && r.ts && Date.now() - r.ts < 8000) {
