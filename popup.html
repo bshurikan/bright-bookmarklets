@@ -7,10 +7,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       width: 260px;
-      background:
-        radial-gradient(220px 120px at 0% -10%, rgba(79, 209, 197, 0.18), transparent 60%),
-        radial-gradient(200px 100px at 100% 0%, rgba(138, 92, 255, 0.12), transparent 55%),
-        var(--panel);
+      background: var(--page-bg, var(--panel));
       color: var(--text);
       font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
       font-size: 13px;
@@ -25,15 +22,17 @@
     }
     .logo {
       width: 34px; height: 34px; flex-shrink: 0;
-      border-radius: 12px;
+      border-radius: var(--radius-sm, 8px);
       object-fit: cover;
       display: block;
-      box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.28);
+      box-shadow: var(--logo-glow, none);
     }
     .logo-text h1 {
       font-size: 14px; font-weight: 700; letter-spacing: -0.02em;
-      background: linear-gradient(120deg, #fff 20%, var(--accent-bright, var(--accent)) 140%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+      color: var(--title-color, var(--heading));
+      background: var(--title-bg, none);
+      -webkit-background-clip: var(--title-clip, border-box);
+      background-clip: var(--title-clip, border-box);
     }
     .logo-text p  { font-size: 10px; color: var(--text-ghost); margin-top: 1px; }
 
@@ -43,9 +42,9 @@
       display: flex;
       align-items: center;
       gap: 9px;
-      background: rgba(21, 28, 48, 0.72);
+      background: var(--soft-surface, var(--surface));
       border: 1px solid var(--border-subtle);
-      border-radius: 14px;
+      border-radius: var(--radius-card, 10px);
       padding: 10px 12px;
     }
     .dot {
@@ -66,9 +65,9 @@
     }
     .stat {
       flex: 1;
-      background: rgba(11, 16, 28, 0.45);
+      background: var(--soft-surface, var(--raised));
       border: 1px solid var(--border-dim);
-      border-radius: 14px;
+      border-radius: var(--radius-card, 10px);
       padding: 8px 6px;
       text-align: center;
     }
@@ -84,9 +83,9 @@
       width: calc(100% - 28px);
       margin: 2px 14px 14px;
       padding: 9px;
-      background: rgba(255,255,255,0.04);
+      background: var(--raised);
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: var(--radius-pill, 8px);
       color: var(--text-label);
       font-size: 12px;
       font-weight: 600;
@@ -94,10 +93,10 @@
       transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
     }
     .settings-btn:hover {
-      background: rgba(79, 209, 197, 0.12);
+      background: var(--accent-soft, var(--hover));
       color: var(--accent-bright, var(--accent));
-      border-color: rgba(79, 209, 197, 0.4);
-      box-shadow: 0 0 16px rgba(79, 209, 197, 0.12);
+      border-color: var(--accent-border, var(--accent));
+      box-shadow: var(--accent-glow, none);
     }
     .settings-btn span { font-size: 14px; }
 
@@ -110,14 +109,15 @@
       width: calc(100% - 28px);
       margin: 6px 14px 0;
       padding: 9px;
-      background: linear-gradient(100deg, var(--gradient-from), #33bbff 55%, var(--gradient-to));
+      background: var(--btn-primary-bg, linear-gradient(135deg, var(--gradient-from), var(--gradient-to)));
       border: none;
-      border-radius: 999px;
-      color: var(--on-accent, #04141a);
+      border-radius: var(--radius-pill, 8px);
+      color: var(--on-accent, #fff);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       transition: opacity .15s, transform .1s;
+      box-shadow: var(--btn-primary-glow, none);
     }
     .add-root-btn:hover { opacity: .88; }
     .add-root-btn:active { transform: scale(.97); }
@@ -125,9 +125,9 @@
 
     .hotkeys-box {
       margin: 0 14px 10px;
-      background: rgba(11, 16, 28, 0.4);
+      background: var(--soft-surface, var(--raised));
       border: 1px solid var(--border-dim);
-      border-radius: 14px;
+      border-radius: var(--radius-card, 10px);
       padding: 8px 10px;
       font-size: 11px;
       color: var(--text-muted);

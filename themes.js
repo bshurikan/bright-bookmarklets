@@ -4,6 +4,46 @@
 const BML_THEME_KEY = 'bml_theme';
 const BML_DEFAULT_THEME = 'aurora';
 
+/** Classic (pre-Aurora) chrome: flat surfaces, smaller radii, no teal glow. */
+function bmlClassicChrome({ accentRgb, onAccent = '#ffffff' }) {
+  const soft = (a) => `rgba(${accentRgb}, ${a})`;
+  return {
+    '--accent-rgb':       accentRgb,
+    '--accent-soft':      soft(0.14),
+    '--accent-softer':    soft(0.08),
+    '--accent-ring':      soft(0.18),
+    '--accent-border':    soft(0.35),
+    '--accent-glow':      'none',
+    '--logo-glow':        'none',
+    '--tab-glow':         'none',
+    '--tab-glow-hover':   'none',
+    '--panel-bg':         'var(--panel)',
+    '--page-bg':          'var(--page)',
+    '--modal-bg':         'var(--panel)',
+    '--note-bg':          'var(--panel)',
+    '--footer-bg':        'var(--panel)',
+    '--footer-btn-bg':    'var(--raised)',
+    '--soft-surface':     'var(--surface)',
+    '--title-bg':         'none',
+    '--title-color':      'var(--heading)',
+    '--title-clip':       'border-box',
+    '--title-fill':       'none',
+    '--btn-primary-bg':   'linear-gradient(135deg, var(--gradient-from), var(--gradient-to))',
+    '--btn-primary-glow': 'none',
+    '--btn-primary-glow-hover': 'none',
+    '--on-accent':        onAccent,
+    '--radius':           '10px',
+    '--radius-sm':        '7px',
+    '--radius-ctl':       '7px',
+    '--radius-pill':      '8px',
+    '--radius-item':      '8px',
+    '--radius-icon':      '7px',
+    '--radius-card':      '10px',
+    '--chrome-blur':      '0px',
+    '--shadow':           '0 16px 40px rgba(0,0,0,.4)',
+  };
+}
+
 const BML_THEMES = {
   // CourseProduction / Aurore-inspired: deep navy, teal accent, ice→violet gradient
   aurora: {
@@ -35,6 +75,29 @@ const BML_THEMES = {
       '--accent':           '#4fd1c5',
       '--accent-alt':       '#8a5cff',
       '--accent-bright':    '#7ef0e4',
+      '--accent-rgb':       '79, 209, 197',
+      '--accent-soft':      'rgba(79, 209, 197, 0.12)',
+      '--accent-softer':    'rgba(79, 209, 197, 0.08)',
+      '--accent-ring':      'rgba(79, 209, 197, 0.16)',
+      '--accent-border':    'rgba(79, 209, 197, 0.35)',
+      '--accent-glow':      '0 0 14px rgba(79, 209, 197, 0.14)',
+      '--logo-glow':        '0 0 0 1px rgba(79, 209, 197, 0.3), 0 0 16px rgba(79, 209, 197, 0.15)',
+      '--tab-glow':         '-4px 0 18px rgba(0,0,0,.35), 0 0 0 1px rgba(79,209,197,.18)',
+      '--tab-glow-hover':   '-4px 0 22px rgba(79,209,197,.22)',
+      '--panel-bg':         'radial-gradient(280px 160px at 0% 0%, rgba(79,209,197,.14), transparent 60%), radial-gradient(240px 140px at 100% 0%, rgba(138,92,255,.1), transparent 55%), linear-gradient(180deg, #151c30 0%, #12182a 42%, #0b101c 100%)',
+      '--page-bg':          'radial-gradient(900px 420px at 12% -8%, rgba(56, 189, 180, 0.18), transparent 58%), radial-gradient(700px 380px at 88% 0%, rgba(99, 72, 180, 0.14), transparent 55%), linear-gradient(180deg, #0d1424 0%, #0b101c 45%, #090e18 100%)',
+      '--modal-bg':         'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
+      '--note-bg':          'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
+      '--footer-bg':        'rgba(11, 16, 28, 0.94)',
+      '--footer-btn-bg':    'rgba(26, 35, 56, 0.9)',
+      '--soft-surface':     'rgba(21, 28, 48, 0.72)',
+      '--title-bg':         'linear-gradient(120deg, #ffffff 18%, #7ef0e4 85%, #8a5cff 160%)',
+      '--title-color':      'transparent',
+      '--title-clip':       'text',
+      '--title-fill':       'text',
+      '--btn-primary-bg':   'linear-gradient(100deg, #4fd1c5, #33bbff 55%, #8a5cff)',
+      '--btn-primary-glow': '0 0 18px rgba(79, 209, 197, 0.18)',
+      '--btn-primary-glow-hover': '0 0 24px rgba(79, 209, 197, 0.28)',
       '--on-accent':        '#04141a',
       '--gradient-from':    '#4fd1c5',
       '--gradient-to':      '#8a5cff',
@@ -59,6 +122,12 @@ const BML_THEMES = {
       '--danger-btn-text':  '#fb7185',
       '--radius':           '16px',
       '--radius-sm':        '12px',
+      '--radius-ctl':       '10px',
+      '--radius-pill':      '999px',
+      '--radius-item':      '14px',
+      '--radius-icon':      '11px',
+      '--radius-card':      '16px',
+      '--chrome-blur':      '10px',
       '--shadow':           '0 20px 50px -24px rgba(0, 0, 0, 0.7)',
     }
   },
@@ -92,7 +161,6 @@ const BML_THEMES = {
       '--accent':          '#8888ff',
       '--accent-alt':      '#a855f7',
       '--accent-bright':   '#a8a8ff',
-      '--on-accent':       '#0a0a18',
       '--gradient-from':   '#5858cc',
       '--gradient-to':     '#7c4dff',
       '--success':         '#4ade80',
@@ -114,8 +182,7 @@ const BML_THEMES = {
       '--danger-dim':      '#6a3a3a',
       '--danger-btn-border':'#5a2020',
       '--danger-btn-text': '#c06060',
-      '--radius':          '12px',
-      '--radius-sm':       '8px',
+      ...bmlClassicChrome({ accentRgb: '136, 136, 255' }),
       '--shadow':          '0 16px 40px rgba(0,0,0,.45)',
     }
   },
@@ -149,7 +216,6 @@ const BML_THEMES = {
       '--accent':          '#80cbc4',
       '--accent-alt':      '#89ddff',
       '--accent-bright':   '#a8e6e0',
-      '--on-accent':       '#1e272c',
       '--gradient-from':   '#4db6ac',
       '--gradient-to':     '#80cbc4',
       '--success':         '#c3e88d',
@@ -171,9 +237,7 @@ const BML_THEMES = {
       '--danger-dim':      '#6a4040',
       '--danger-btn-border':'#7a4040',
       '--danger-btn-text': '#f48a90',
-      '--radius':          '12px',
-      '--radius-sm':       '8px',
-      '--shadow':          '0 16px 40px rgba(0,0,0,.4)',
+      ...bmlClassicChrome({ accentRgb: '128, 203, 196' }),
     }
   },
 
@@ -203,12 +267,12 @@ const BML_THEMES = {
       '--text-dim':        '#7a7a98',
       '--text-faint':      '#8888a0',
       '--text-ghost':      '#a0a0b4',
-      '--accent':          '#0d9488',
-      '--accent-alt':      '#7c3aed',
-      '--accent-bright':   '#14b8a6',
-      '--on-accent':       '#ffffff',
-      '--gradient-from':   '#0d9488',
-      '--gradient-to':     '#7c3aed',
+      // Original Light accent (indigo), not Aurora teal
+      '--accent':          '#4848b8',
+      '--accent-alt':      '#7040e8',
+      '--accent-bright':   '#5c5ccc',
+      '--gradient-from':   '#4848b8',
+      '--gradient-to':     '#7040e8',
       '--success':         '#15803d',
       '--success-glow':    '#16a34a44',
       '--success-text':    '#15803d',
@@ -216,7 +280,7 @@ const BML_THEMES = {
       '--error':           '#b91c1c',
       '--error-text':      '#b91c1c',
       '--error-bg':        '#fee2e2',
-      '--stat-num':        '#0d9488',
+      '--stat-num':        '#4848b8',
       '--type-path':       '#e0f0e0',
       '--type-query':      '#dceefa',
       '--type-script':     '#f0e0f4',
@@ -228,24 +292,28 @@ const BML_THEMES = {
       '--danger-dim':      '#dc2626',
       '--danger-btn-border':'#f87171',
       '--danger-btn-text': '#b91c1c',
-      '--radius':          '14px',
-      '--radius-sm':       '10px',
+      ...bmlClassicChrome({ accentRgb: '72, 72, 184' }),
       '--shadow':          '0 16px 40px rgba(15, 23, 42, 0.12)',
     }
   }
 };
 
 const BML_UI_REV_KEY = 'bml_ui_rev';
-const BML_UI_REV = 2; // Aurora default look
+const BML_UI_REV = 2; // Aurora default look (do not bump — would re-force Aurora)
 
 // Apply theme CSS variables to a DOM element
 function bmlApplyTheme(themeId, el) {
-  const theme = BML_THEMES[themeId] || BML_THEMES[BML_DEFAULT_THEME];
+  const id = BML_THEMES[themeId] ? themeId : BML_DEFAULT_THEME;
+  const theme = BML_THEMES[id];
   for (const [k, v] of Object.entries(theme.vars)) {
     el.style.setProperty(k, v);
   }
+  if (el instanceof Element) {
+    el.setAttribute('data-theme', id);
+  }
   if (el === document.documentElement || el === document.body) {
     document.documentElement.style.colorScheme = theme.colorScheme || 'dark';
+    document.documentElement.setAttribute('data-theme', id);
   }
 }
 
