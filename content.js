@@ -196,13 +196,14 @@
 #bml-sidebar.open #bml-panel{right:0}
 #bml-panel>.bml-sky{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden}
 #bml-panel>.bml-sky.is-on{display:block}
-#bml-panel>.bml-sky .bml-sky-canvas,#bml-header>.bml-sky .bml-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bml-aurora-band{position:absolute;top:0;left:0;right:0;height:168px;z-index:0;pointer-events:none;overflow:hidden;display:none}
+#bml-aurora-band.is-on{display:block}
+#bml-aurora-band>.bml-sky{position:absolute;inset:0;display:none;overflow:hidden}
+#bml-aurora-band>.bml-sky.is-on{display:block}
+#bml-aurora-band::after{content:"";position:absolute;inset:auto 0 0 0;height:58%;background:linear-gradient(to top,var(--panel-bg,#0b1424),transparent);pointer-events:none;z-index:1}
+#bml-panel .bml-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bml-header,#bml-search-wrap,#bml-groups,#bml-footer,#bml-toast{position:relative;z-index:1}
-#bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;flex-shrink:0;overflow:hidden}
-#bml-header>.bml-sky{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden}
-#bml-header>.bml-sky.is-on{display:block}
-#bml-header>.bml-sky::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(to top,var(--panel-bg,#0b1424),transparent);pointer-events:none}
-#bml-header>#bml-logo,#bml-header>#bml-title,#bml-header>#bml-settings-btn,#bml-header>#bml-add-group-btn{position:relative;z-index:1}
+#bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;flex-shrink:0;background:transparent}
 #bml-logo{width:28px;height:28px;border-radius:var(--radius-sm);object-fit:cover;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
 #bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;color:var(--title-color,var(--heading));background:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
 #bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
@@ -322,6 +323,9 @@
 
     // Panel
     const panel = el('div', { id: 'bml-panel' });
+    // Dedicated top band for animated aurora (stars live on the full-panel sky)
+    const auroraBand = el('div', { id: 'bml-aurora-band', 'aria-hidden': 'true' });
+    panel.appendChild(auroraBand);
 
     // Header
     const header = el('div', { id: 'bml-header' });
@@ -730,6 +734,11 @@
     document.removeEventListener('pointerdown', onOutsidePointerDown, true);
     if (sidebarOpen) {
       document.addEventListener('pointerdown', onOutsidePointerDown, true);
+      // Canvas sizes while closed can be stale — redraw once the panel is on-screen.
+      if (typeof bmlRefreshAuroraSkies === 'function') {
+        requestAnimationFrame(() => bmlRefreshAuroraSkies());
+        setTimeout(() => { try { bmlRefreshAuroraSkies(); } catch (_) {} }, 320);
+      }
     }
   }
 
@@ -1269,14 +1278,25 @@
       root.setAttribute('data-theme', currentTheme);
       bmlApplyTheme(currentTheme, root);
     } catch (_) {}
-    // Aurora sidebar: stars across the panel, animated curtains only in the header.
+    // Aurora sidebar: full-panel stars + brighter animated curtains in the top band.
     try {
       const panel = root.shadowRoot.getElementById('bml-panel');
-      const header = root.shadowRoot.getElementById('bml-header');
+      const band = root.shadowRoot.getElementById('bml-aurora-band');
       const auroraOn = currentTheme === 'aurora';
+      if (band) band.classList.toggle('is-on', auroraOn);
       if (typeof bmlSyncAuroraSky === 'function') {
         if (panel) bmlSyncAuroraSky(panel, auroraOn, { curtains: false });
-        if (header) bmlSyncAuroraSky(header, auroraOn, { curtains: true });
+        if (band) {
+          bmlSyncAuroraSky(band, auroraOn, {
+            curtains: true,
+            headerBand: true,
+            clearBg: true,
+            skipStars: true
+          });
+        }
+      }
+      if (auroraOn && typeof bmlRefreshAuroraSkies === 'function') {
+        requestAnimationFrame(() => bmlRefreshAuroraSkies());
       }
     } catch (_) {}
     // Update search icon SVG color (can't use var() in data URIs)

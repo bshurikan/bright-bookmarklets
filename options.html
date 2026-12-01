@@ -129,7 +129,10 @@
     .ghost-btn:hover { border-color: var(--accent); color: var(--accent-bright, var(--accent)); background: var(--accent-softer, transparent); }
 
     /* ── Roots table ── */
-    .roots-table { background: var(--well, var(--panel)); border: 1px solid var(--border); border-radius: var(--radius-card, 10px); }
+    .roots-table {
+      background: var(--well, var(--panel)); border: 1px solid var(--border); border-radius: var(--radius-card, 10px);
+      backdrop-filter: blur(var(--chrome-blur, 0px));
+    }
     .roots-table-head {
       display: grid; grid-template-columns: 28px 1fr 100px 36px 36px; gap: 0;
       padding: 7px 14px; background: var(--surface); border-bottom: 1px solid var(--border-subtle);
@@ -255,6 +258,7 @@
     .bml-group-card {
       background: var(--well, var(--panel)); border: 1px solid var(--border); border-radius: var(--radius-card, 10px);
       overflow: hidden; margin-bottom: 10px; transition: opacity .2s, border-color .2s, box-shadow .2s;
+      backdrop-filter: blur(var(--chrome-blur, 0px));
     }
     .bml-group-card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-ring, var(--accent)); }
     .bml-group-card.dragging { opacity: .4; }
@@ -344,6 +348,7 @@
       display: flex; align-items: center; gap: 10px;
       background: var(--well, var(--panel)); border: 1px solid var(--border-subtle); border-radius: var(--radius-card, 10px);
       padding: 10px 12px;
+      backdrop-filter: blur(var(--chrome-blur, 0px));
     }
     .hotkey-slot-num {
       width: 28px; height: 28px; border-radius: var(--radius-sm, 7px); flex-shrink: 0;

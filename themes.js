@@ -98,7 +98,8 @@ const BML_THEMES = {
       '--footer-btn-bg':    'rgba(26, 35, 56, 0.82)',
       // Chrome chrome can stay slightly glass; content wells stay solid.
       '--soft-surface':     'rgba(14, 26, 51, 0.72)',
-      '--well':             '#12182a',
+      // Match topbar acrylic — aurora peeks through softly
+      '--well':             'rgba(18, 24, 42, 0.72)',
       // Aurore-style: teal eyebrow + bright mist over the night sky
       '--on-sky-title':     '#7ef0e4',
       '--on-sky-desc':      '#c8d4e8',

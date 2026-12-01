@@ -10,12 +10,20 @@
     { rgb: [51, 187, 255], y: 0.26, amp: 0.06, freq: 1.7, speed: -0.00009, height: 0.34, alpha: 0.26 },
     { rgb: [138, 92, 255], y: 0.18, amp: 0.05, freq: 0.9, speed: 0.00007, height: 0.3, alpha: 0.26 },
   ];
+  // Tuned for a short sidebar header band (~160px): brighter, lower in the band.
+  const HEADER_CURTAINS = [
+    { rgb: [0, 255, 204], y: 0.72, amp: 0.12, freq: 1.15, speed: 0.00016, height: 0.7, alpha: 0.42 },
+    { rgb: [51, 187, 255], y: 0.58, amp: 0.1, freq: 1.6, speed: -0.00012, height: 0.62, alpha: 0.34 },
+    { rgb: [138, 92, 255], y: 0.48, amp: 0.08, freq: 0.95, speed: 0.0001, height: 0.55, alpha: 0.32 },
+  ];
 
   /** @type {Map<Element, object>} */
   const mounts = new Map();
 
   function createMount(canvas, opts) {
     const curtainsOn = opts?.curtains !== false;
+    const curtainSet = opts?.headerBand ? HEADER_CURTAINS : CURTAINS;
+    const clearBg = opts?.clearBg === true; // transparent abyss so stars underneath show
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     const glow = document.createElement('canvas');
@@ -54,7 +62,7 @@
       gtx.clearRect(0, 0, gw, gh);
       gtx.globalCompositeOperation = 'lighter';
       const step = Math.max(2, gw / 120);
-      for (const c of CURTAINS) {
+      for (const c of curtainSet) {
         const [r, g, b] = c.rgb;
         const phase = t * c.speed;
         for (let x = -step; x < gw + step; x += step) {
@@ -78,14 +86,19 @@
     }
 
     function draw(t) {
-      ctx.fillStyle = ABYSS;
-      ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
+      if (!clearBg) {
+        ctx.fillStyle = ABYSS;
+        ctx.fillRect(0, 0, w, h);
+      }
       if (curtainsOn) drawCurtains(t);
-      for (const s of stars) {
-        ctx.fillStyle = `rgba(232,238,247,${s.a})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
+      if (!opts?.skipStars) {
+        for (const s of stars) {
+          ctx.fillStyle = `rgba(232,238,247,${s.a})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
@@ -132,6 +145,7 @@
 
     return {
       curtains: curtainsOn,
+      headerBand: !!opts?.headerBand,
       enable() {
         enabled = true;
         canvas.parentElement?.classList.add('is-on');
@@ -178,25 +192,43 @@
    * @param {boolean} on
    * @param {{ curtains?: boolean }} [opts] - curtains default true; false = stars only
    */
+  function mountKey(host, opts) {
+    return (opts?.headerBand ? 'hdr|' : 'sky|') + (opts?.curtains === false ? 'stars' : 'curtains');
+  }
+
   function bmlSyncAuroraSky(host, on, opts) {
     if (!host) return;
     const wantCurtains = opts?.curtains !== false;
     const wrap = ensureWrap(host);
+    if (opts?.headerBand) wrap.classList.add('bml-sky-header');
     const canvas = wrap.querySelector('canvas');
     let mount = mounts.get(host);
-    // Recreate if curtain mode changed (sidebar vs page).
-    if (mount && mount.curtains !== wantCurtains) {
+    const key = mountKey(host, { curtains: wantCurtains, headerBand: opts?.headerBand });
+    // Recreate if mode changed (stars vs curtains / header band).
+    if (mount && (mount.curtains !== wantCurtains || !!mount.headerBand !== !!opts?.headerBand)) {
       mount.destroy();
       mounts.delete(host);
       mount = null;
     }
     if (!mount) {
-      mount = createMount(canvas, { curtains: wantCurtains });
+      mount = createMount(canvas, {
+        curtains: wantCurtains,
+        headerBand: !!opts?.headerBand,
+        clearBg: !!opts?.clearBg,
+        skipStars: !!opts?.skipStars
+      });
       if (!mount) return;
+      mount._key = key;
       mounts.set(host, mount);
     }
     if (on) mount.enable();
     else mount.disable();
+  }
+
+  function bmlRefreshAuroraSkies() {
+    for (const mount of mounts.values()) {
+      try { mount.resize(); } catch (_) {}
+    }
   }
 
   function bmlDestroyAuroraSky(host) {
@@ -208,5 +240,6 @@
   }
 
   global.bmlSyncAuroraSky = bmlSyncAuroraSky;
+  global.bmlRefreshAuroraSkies = bmlRefreshAuroraSkies;
   global.bmlDestroyAuroraSky = bmlDestroyAuroraSky;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
