@@ -50,7 +50,7 @@
       -webkit-background-clip: var(--title-clip, border-box);
       background-clip: var(--title-clip, border-box);
     }
-    .topbar-sub { font-size: 11px; color: var(--text-dim); }
+    .topbar-sub { font-size: 11px; }
     .theme-select {
       background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-pill, 8px);
       color: var(--text); font-size: 12px; padding: 6px 12px; outline: none;
@@ -79,8 +79,19 @@
     /* ── Section ── */
     .section { margin-bottom: 36px; }
     .section-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
-    .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .9px; color: var(--text-muted); }
-    .section-desc { font-size: 12px; color: var(--text-faint); }
+    .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .9px; color: var(--on-sky-title, var(--text-muted)); }
+    .section-desc { font-size: 12px; color: var(--on-sky-desc, var(--text-faint)); }
+    .section-desc code { color: var(--accent-bright, var(--accent)); }
+    .on-sky-note {
+      margin-top: 10px; font-size: 11px; line-height: 1.45;
+      color: var(--on-sky-desc, var(--text-dim));
+    }
+    .on-sky-note code {
+      color: var(--accent-bright, var(--accent));
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px;
+    }
+    .topbar-sub { color: var(--on-sky-desc, var(--text-dim)); }
 
     /* ── Shared form ── */
     .add-row { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -637,7 +648,7 @@
         <div class="export-import-row" style="margin-top:12px">
           <button class="export-btn" id="open-shortcuts-btn">⌨ Chrome keyboard shortcuts...</button>
         </div>
-        <p style="margin-top:10px;font-size:11px;color:var(--text-dim);line-height:1.45">
+        <p class="on-sky-note">
           Slots 1-4 suggest <code>Ctrl+Shift+1</code> ... <code>4</code> (Mac: ⌘⇧).
           Slots 5-9 (and numpad chords) must be set in Chrome's shortcuts page - Chrome only auto-binds four keys.
         </p>

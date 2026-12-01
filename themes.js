@@ -25,6 +25,9 @@ function bmlClassicChrome({ accentRgb, onAccent = '#ffffff' }) {
     '--footer-btn-bg':    'var(--raised)',
     '--soft-surface':     'var(--surface)',
     '--well':             'var(--panel)',
+    // Labels that sit on the page background (not inside wells)
+    '--on-sky-title':     'var(--text-muted)',
+    '--on-sky-desc':      'var(--text-faint)',
     '--title-bg':         'none',
     '--title-color':      'var(--heading)',
     '--title-clip':       'border-box',
@@ -96,6 +99,9 @@ const BML_THEMES = {
       // Chrome chrome can stay slightly glass; content wells stay solid.
       '--soft-surface':     'rgba(14, 26, 51, 0.72)',
       '--well':             '#12182a',
+      // Aurore-style: teal eyebrow + bright mist over the night sky
+      '--on-sky-title':     '#7ef0e4',
+      '--on-sky-desc':      '#c8d4e8',
       '--title-bg':         'linear-gradient(120deg, #ffffff 18%, #7ef0e4 85%, #8a5cff 160%)',
       '--title-color':      'transparent',
       '--title-clip':       'text',
