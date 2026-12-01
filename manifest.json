@@ -33,7 +33,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["themes.js", "storage.js", "content.js"],
+      "js": ["themes.js", "aurora-sky.js", "storage.js", "content.js"],
       "run_at": "document_end"
     }
   ],

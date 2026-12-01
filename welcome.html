@@ -18,9 +18,18 @@
       align-items: center;
       justify-content: center;
       padding: 40px 20px;
+      position: relative;
     }
 
+    .bml-sky {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      display: none; overflow: hidden;
+    }
+    .bml-sky.is-on { display: block; }
+    .bml-sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
     .card {
+      position: relative; z-index: 1;
       background: var(--soft-surface, var(--panel));
       border: 1px solid var(--border);
       border-radius: var(--radius, 12px);
@@ -103,6 +112,7 @@
   </main>
 
   <script src="themes.js"></script>
+  <script src="aurora-sky.js"></script>
   <script src="welcome.js"></script>
 </body>
 </html>

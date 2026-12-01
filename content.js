@@ -194,6 +194,10 @@
 #bml-sidebar.open #bml-tab{right:320px}
 #bml-panel{position:fixed;top:0;right:-320px;width:320px;height:100vh;background:var(--panel-bg,var(--panel));border-left:1px solid var(--border);box-shadow:-8px 0 32px rgba(0,0,0,.5);display:flex;flex-direction:column;pointer-events:all;transition:right .3s cubic-bezier(.4,0,.2,1);z-index:2147483646;overflow:hidden;backdrop-filter:blur(var(--chrome-blur,0px));color:var(--text)}
 #bml-sidebar.open #bml-panel{right:0}
+#bml-panel>.bml-sky{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden}
+#bml-panel>.bml-sky.is-on{display:block}
+#bml-panel>.bml-sky .bml-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bml-header,#bml-search-wrap,#bml-groups,#bml-footer,#bml-toast{position:relative;z-index:1}
 #bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;flex-shrink:0}
 #bml-logo{width:28px;height:28px;border-radius:var(--radius-sm);object-fit:cover;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
 #bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;color:var(--title-color,var(--heading));background:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
@@ -1260,6 +1264,13 @@
     try {
       root.setAttribute('data-theme', currentTheme);
       bmlApplyTheme(currentTheme, root);
+    } catch (_) {}
+    // Night sky inside the sidebar panel (Aurora only)
+    try {
+      const panel = root.shadowRoot.getElementById('bml-panel');
+      if (panel && typeof bmlSyncAuroraSky === 'function') {
+        bmlSyncAuroraSky(panel, currentTheme === 'aurora');
+      }
     } catch (_) {}
     // Update search icon SVG color (can't use var() in data URIs)
     const search = root.shadowRoot.getElementById('bml-search');

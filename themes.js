@@ -84,13 +84,14 @@ const BML_THEMES = {
       '--logo-glow':        '0 0 0 1px rgba(79, 209, 197, 0.3), 0 0 16px rgba(79, 209, 197, 0.15)',
       '--tab-glow':         '-4px 0 18px rgba(0,0,0,.35), 0 0 0 1px rgba(79,209,197,.18)',
       '--tab-glow-hover':   '-4px 0 22px rgba(79,209,197,.22)',
-      '--panel-bg':         'radial-gradient(280px 160px at 0% 0%, rgba(79,209,197,.14), transparent 60%), radial-gradient(240px 140px at 100% 0%, rgba(138,92,255,.1), transparent 55%), linear-gradient(180deg, #151c30 0%, #12182a 42%, #0b101c 100%)',
-      '--page-bg':          'radial-gradient(900px 420px at 12% -8%, rgba(56, 189, 180, 0.18), transparent 58%), radial-gradient(700px 380px at 88% 0%, rgba(99, 72, 180, 0.14), transparent 55%), linear-gradient(180deg, #0d1424 0%, #0b101c 45%, #090e18 100%)',
+      // Canvas sky paints the live aurora; these are quiet CSS fallbacks (reduced motion / no JS).
+      '--panel-bg':         'radial-gradient(120% 60% at 30% -10%, rgba(0,255,204,.16), transparent 60%), radial-gradient(90% 50% at 75% -5%, rgba(138,92,255,.18), transparent 60%), radial-gradient(80% 40% at 55% 10%, rgba(51,187,255,.12), transparent 70%), #0b1424',
+      '--page-bg':          '#0b1424',
       '--modal-bg':         'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
       '--note-bg':          'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
-      '--footer-bg':        'rgba(11, 16, 28, 0.94)',
-      '--footer-btn-bg':    'rgba(26, 35, 56, 0.9)',
-      '--soft-surface':     'rgba(21, 28, 48, 0.72)',
+      '--footer-bg':        'rgba(11, 20, 36, 0.82)',
+      '--footer-btn-bg':    'rgba(26, 35, 56, 0.82)',
+      '--soft-surface':     'rgba(14, 26, 51, 0.62)',
       '--title-bg':         'linear-gradient(120deg, #ffffff 18%, #7ef0e4 85%, #8a5cff 160%)',
       '--title-color':      'transparent',
       '--title-clip':       'text',
@@ -314,6 +315,10 @@ function bmlApplyTheme(themeId, el) {
   if (el === document.documentElement || el === document.body) {
     document.documentElement.style.colorScheme = theme.colorScheme || 'dark';
     document.documentElement.setAttribute('data-theme', id);
+    // Live night sky on extension pages (options / welcome / popup)
+    if (typeof bmlSyncAuroraSky === 'function') {
+      bmlSyncAuroraSky(document.body, id === 'aurora');
+    }
   }
 }
 
