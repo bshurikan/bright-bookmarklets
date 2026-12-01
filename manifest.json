@@ -2,9 +2,9 @@
   "update_url": "https://clients2.google.com/service/update2/crx",
 
   "manifest_version": 3,
-  "name": "Bookmarklets",
-  "version": "1.1.31",
-  "description": "A slick sidebar for your dev bookmarklets: navigate paths, inject queries, run JS, URL find & replace. Hotkeys 1-9. Scripts can navigate then continue. Only on roots you pick.",
+  "name": "Bright Bookmarklets",
+  "version": "1.2.0",
+  "description": "Aurora-styled sidebar for Brightspace bookmarklets: navigate paths, inject queries, run JS, URL find & replace. Hotkeys 1-9. Scripts can navigate then continue. Only on roots you pick.",
   "permissions": [
     "storage",
     "activeTab",

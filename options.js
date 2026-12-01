@@ -712,27 +712,31 @@ function buildBmlGroupCard(group) {
         <div class="bml-item-icon" style="background:${item.bg || '#1a1a2a'}">${item.emoji || '🔗'}</div>
         <span class="bml-item-name">${item.name}</span>
         <span class="bml-item-type-badge">${TYPE_LABELS[item.type] || item.type}</span>
-        ${currentSlot ? `<span class="bml-hotkey-chip" title="Speed-dial slot ${currentSlot}">${currentSlot}</span>` : ''}
-        <select class="bml-hotkey-select${currentSlot ? ' has-slot' : ''}" title="Speed-dial slot">
-          <option value="">Key -</option>
-          ${[1,2,3,4,5,6,7,8,9].map(n => {
-            const taken = bmlHotkeys[String(n)];
-            const label = taken && taken !== item.id
-              ? `${n} (in use)`
-              : String(n);
-            return `<option value="${n}"${currentSlot === String(n) ? ' selected' : ''}>${label}</option>`;
-          }).join('')}
-        </select>
-        <div class="bml-note-wrap">
-          <button class="bml-note-btn${hasNotes ? ' has-notes' : ''}" type="button" title="${hasNotes ? 'Notes' : 'Add notes'}" aria-label="Notes">📝</button>
-          <div class="bml-note-popup">
-            <div class="bml-note-label">Notes</div>
-            <textarea class="bml-note-textarea" placeholder="What does this bookmarklet do?"></textarea>
-            <div class="bml-note-hint">Auto-saves · included in export</div>
+        <div class="bml-item-trail">
+          <div class="bml-hotkey-slot">
+            ${currentSlot ? `<span class="bml-hotkey-chip" title="Speed-dial slot ${currentSlot}">${currentSlot}</span>` : ''}
+            <select class="bml-hotkey-select${currentSlot ? ' has-slot' : ''}" title="Speed-dial slot">
+              <option value="">Key -</option>
+              ${[1,2,3,4,5,6,7,8,9].map(n => {
+                const taken = bmlHotkeys[String(n)];
+                const label = taken && taken !== item.id
+                  ? `${n} (in use)`
+                  : String(n);
+                return `<option value="${n}"${currentSlot === String(n) ? ' selected' : ''}>${label}</option>`;
+              }).join('')}
+            </select>
           </div>
+          <div class="bml-note-wrap">
+            <button class="bml-note-btn${hasNotes ? ' has-notes' : ''}" type="button" title="${hasNotes ? 'Notes' : 'Add notes'}" aria-label="Notes">📝</button>
+            <div class="bml-note-popup">
+              <div class="bml-note-label">Notes</div>
+              <textarea class="bml-note-textarea" placeholder="What does this bookmarklet do?"></textarea>
+              <div class="bml-note-hint">Auto-saves · included in export</div>
+            </div>
+          </div>
+          <button class="icon-btn bml-item-edit" title="Edit">✏️</button>
+          <button class="icon-btn danger bml-item-del" title="Delete">🗑</button>
         </div>
-        <button class="icon-btn bml-item-edit" title="Edit">✏️</button>
-        <button class="icon-btn danger bml-item-del" title="Delete">🗑</button>
       `;
       attachNotesPopup(row.querySelector('.bml-note-wrap'), item);
       row.querySelector('.bml-hotkey-select').addEventListener('change', (e) => {
@@ -877,8 +881,7 @@ function initTheme() {
     sel.appendChild(opt);
   }
 
-  chrome.storage.sync.get(BML_THEME_KEY, r => {
-    const themeId = r[BML_THEME_KEY] || BML_DEFAULT_THEME;
+  bmlLoadThemeId((themeId) => {
     bmlApplyTheme(themeId, document.documentElement);
     sel.value = themeId;
   });
@@ -886,7 +889,7 @@ function initTheme() {
   sel.addEventListener('change', () => {
     const themeId = sel.value;
     bmlApplyTheme(themeId, document.documentElement);
-    chrome.storage.sync.set({ [BML_THEME_KEY]: themeId });
+    chrome.storage.sync.set({ [BML_THEME_KEY]: themeId, [BML_UI_REV_KEY]: BML_UI_REV });
     // Broadcast to all content scripts
     chrome.tabs.query({}, tabs => {
       for (const tab of tabs) {

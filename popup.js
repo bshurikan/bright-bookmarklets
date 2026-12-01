@@ -3,9 +3,9 @@ const STORAGE_KEY = 'bml_data';
 const ROOTS_KEY   = 'bml_roots';
 const GROUPS_KEY  = 'bml_url_groups';
 
-// Apply theme immediately on popup open
-chrome.storage.sync.get(BML_THEME_KEY, r => {
-  bmlApplyTheme(r[BML_THEME_KEY] || BML_DEFAULT_THEME, document.documentElement);
+// Apply theme immediately on popup open (migrates to Aurora once)
+bmlLoadThemeId((themeId) => {
+  bmlApplyTheme(themeId, document.documentElement);
 });
 
 function matchesRoot(pattern, hostname, port) {

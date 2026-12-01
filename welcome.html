@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Welcome to Bookmarklets</title>
+  <title>Welcome to Bright Bookmarklets</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background: var(--page);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(56, 189, 180, 0.22), transparent 58%),
+        radial-gradient(700px 380px at 88% 0%, rgba(99, 72, 180, 0.16), transparent 55%),
+        linear-gradient(180deg, #0d1424 0%, var(--page) 45%, #090e18 100%);
+      background-attachment: fixed;
       color: var(--text);
-      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
       font-size: 14px;
       min-height: 100vh;
       display: flex;
@@ -20,24 +24,30 @@
     }
 
     .card {
-      background: var(--panel);
+      background: rgba(18, 24, 42, 0.78);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 20px;
       max-width: 420px;
       width: 100%;
       padding: 36px;
       text-align: center;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--shadow, 0 20px 50px -24px rgba(0,0,0,.7));
+      backdrop-filter: blur(12px);
     }
 
     .logo {
       width: 56px; height: 56px;
       margin: 0 auto 18px;
-      border-radius: 14px;
+      border-radius: 16px;
       object-fit: cover;
       display: block;
+      box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.3), 0 0 24px rgba(79, 209, 197, 0.15);
     }
-    h1 { font-size: 20px; font-weight: 700; color: var(--heading); }
+    h1 {
+      font-size: 22px; font-weight: 700; letter-spacing: -0.03em;
+      background: linear-gradient(120deg, #fff 30%, var(--accent-bright, var(--accent)) 140%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
 
     .lead {
       font-size: 14px;
@@ -62,30 +72,31 @@
       width: 100%;
       padding: 11px 18px;
       border: none;
-      border-radius: 9px;
-      color: #fff;
-      background: linear-gradient(135deg, var(--gradient-from), var(--gradient-to));
+      border-radius: 999px;
+      color: var(--on-accent, #04141a);
+      background: linear-gradient(100deg, var(--gradient-from), #33bbff 55%, var(--gradient-to));
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       font-family: inherit;
       cursor: pointer;
-      transition: filter .15s;
+      transition: filter .15s, box-shadow .15s;
+      box-shadow: 0 0 24px rgba(79, 209, 197, 0.2);
     }
-    .btn:hover { filter: brightness(1.08); }
+    .btn:hover { filter: brightness(1.06); box-shadow: 0 0 28px rgba(79, 209, 197, 0.28); }
   </style>
 </head>
 <body>
   <main class="card">
     <img class="logo" src="icons/icon48.png" width="56" height="56" alt="">
-    <h1>Welcome to Bookmarklets</h1>
+    <h1>Bright Bookmarklets</h1>
 
     <p class="lead">
-      For easy access to the settings, pin the extension to your toolbar:
+      For easy access to settings, pin the extension to your toolbar:
     </p>
 
     <ol class="steps">
       <li>1. Click the <strong>🧩 puzzle piece</strong> in the toolbar</li>
-      <li>2. Find <strong>Bookmarklets</strong></li>
+      <li>2. Find <strong>Bright Bookmarklets</strong></li>
       <li>3. Click the <strong>📌 pin</strong> icon</li>
     </ol>
 

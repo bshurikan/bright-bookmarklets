@@ -1,8 +1,8 @@
 // welcome.js - shown once on fresh install (see onInstalled in background.js)
 
 // Apply the saved theme immediately so the page matches the rest of the extension.
-chrome.storage.sync.get(BML_THEME_KEY, r => {
-  bmlApplyTheme(r[BML_THEME_KEY] || BML_DEFAULT_THEME, document.documentElement);
+bmlLoadThemeId((themeId) => {
+  bmlApplyTheme(themeId, document.documentElement);
 });
 
 document.getElementById('open-settings').addEventListener('click', () => {

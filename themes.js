@@ -2,9 +2,67 @@
 // Loaded by content.js (via manifest), popup.html, and options.html
 
 const BML_THEME_KEY = 'bml_theme';
-const BML_DEFAULT_THEME = 'material';
+const BML_DEFAULT_THEME = 'aurora';
 
 const BML_THEMES = {
+  // CourseProduction / Aurore-inspired: deep navy, teal accent, ice→violet gradient
+  aurora: {
+    name: 'Aurora',
+    colorScheme: 'dark',
+    vars: {
+      '--panel':            '#12182a',
+      '--page':             '#0b101c',
+      '--sunken':           '#0a101c',
+      '--surface':          '#151c30',
+      '--raised':           '#1a2338',
+      '--input':            '#151c30',
+      '--hover':            '#1e2a42',
+      '--active':           '#243352',
+      '--tab-bg':           '#151c30',
+      '--border':           'rgba(120, 200, 220, 0.18)',
+      '--border-subtle':    'rgba(120, 200, 220, 0.10)',
+      '--border-strong':    'rgba(79, 209, 197, 0.35)',
+      '--border-dim':       'rgba(120, 200, 220, 0.08)',
+      '--heading':          '#e8eef8',
+      '--text':             '#e8eef8',
+      '--text-2':           '#d5deec',
+      '--text-secondary':   '#a9b6cc',
+      '--text-label':       '#8b97b0',
+      '--text-muted':       '#8b97b0',
+      '--text-dim':         '#7a879e',
+      '--text-faint':       '#6b7891',
+      '--text-ghost':       '#5a6780',
+      '--accent':           '#4fd1c5',
+      '--accent-alt':       '#8a5cff',
+      '--accent-bright':    '#7ef0e4',
+      '--on-accent':        '#04141a',
+      '--gradient-from':    '#4fd1c5',
+      '--gradient-to':      '#8a5cff',
+      '--success':          '#5eead4',
+      '--success-glow':     'rgba(94, 234, 212, 0.45)',
+      '--success-text':     '#7ef0e4',
+      '--success-bg':       'rgba(79, 209, 197, 0.14)',
+      '--error':            '#fb7185',
+      '--error-text':       '#fda4af',
+      '--error-bg':         'rgba(251, 113, 133, 0.14)',
+      '--stat-num':         '#7ef0e4',
+      '--type-path':        'rgba(79, 209, 197, 0.16)',
+      '--type-query':       'rgba(51, 187, 255, 0.14)',
+      '--type-script':      'rgba(138, 92, 255, 0.16)',
+      '--type-replace':     'rgba(255, 184, 107, 0.14)',
+      '--type-switchroot':  'rgba(94, 234, 212, 0.12)',
+      '--danger-bg':        'rgba(251, 113, 133, 0.08)',
+      '--danger-border':    'rgba(251, 113, 133, 0.28)',
+      '--danger-text':      '#fda4af',
+      '--danger-dim':       '#fb7185',
+      '--danger-btn-border':'rgba(251, 113, 133, 0.45)',
+      '--danger-btn-text':  '#fb7185',
+      '--radius':           '16px',
+      '--radius-sm':        '12px',
+      '--shadow':           '0 20px 50px -24px rgba(0, 0, 0, 0.7)',
+    }
+  },
+
   midnight: {
     name: 'Midnight',
     colorScheme: 'dark',
@@ -33,6 +91,8 @@ const BML_THEMES = {
       '--text-ghost':      '#4a4a80',
       '--accent':          '#8888ff',
       '--accent-alt':      '#a855f7',
+      '--accent-bright':   '#a8a8ff',
+      '--on-accent':       '#0a0a18',
       '--gradient-from':   '#5858cc',
       '--gradient-to':     '#7c4dff',
       '--success':         '#4ade80',
@@ -54,6 +114,9 @@ const BML_THEMES = {
       '--danger-dim':      '#6a3a3a',
       '--danger-btn-border':'#5a2020',
       '--danger-btn-text': '#c06060',
+      '--radius':          '12px',
+      '--radius-sm':       '8px',
+      '--shadow':          '0 16px 40px rgba(0,0,0,.45)',
     }
   },
 
@@ -85,6 +148,8 @@ const BML_THEMES = {
       '--text-ghost':      '#6b8d9c',
       '--accent':          '#80cbc4',
       '--accent-alt':      '#89ddff',
+      '--accent-bright':   '#a8e6e0',
+      '--on-accent':       '#1e272c',
       '--gradient-from':   '#4db6ac',
       '--gradient-to':     '#80cbc4',
       '--success':         '#c3e88d',
@@ -106,6 +171,9 @@ const BML_THEMES = {
       '--danger-dim':      '#6a4040',
       '--danger-btn-border':'#7a4040',
       '--danger-btn-text': '#f48a90',
+      '--radius':          '12px',
+      '--radius-sm':       '8px',
+      '--shadow':          '0 16px 40px rgba(0,0,0,.4)',
     }
   },
 
@@ -135,10 +203,12 @@ const BML_THEMES = {
       '--text-dim':        '#7a7a98',
       '--text-faint':      '#8888a0',
       '--text-ghost':      '#a0a0b4',
-      '--accent':          '#4848b8',
-      '--accent-alt':      '#7040e8',
-      '--gradient-from':   '#4848b8',
-      '--gradient-to':     '#7040e8',
+      '--accent':          '#0d9488',
+      '--accent-alt':      '#7c3aed',
+      '--accent-bright':   '#14b8a6',
+      '--on-accent':       '#ffffff',
+      '--gradient-from':   '#0d9488',
+      '--gradient-to':     '#7c3aed',
       '--success':         '#15803d',
       '--success-glow':    '#16a34a44',
       '--success-text':    '#15803d',
@@ -146,7 +216,7 @@ const BML_THEMES = {
       '--error':           '#b91c1c',
       '--error-text':      '#b91c1c',
       '--error-bg':        '#fee2e2',
-      '--stat-num':        '#4848b8',
+      '--stat-num':        '#0d9488',
       '--type-path':       '#e0f0e0',
       '--type-query':      '#dceefa',
       '--type-script':     '#f0e0f4',
@@ -158,9 +228,15 @@ const BML_THEMES = {
       '--danger-dim':      '#dc2626',
       '--danger-btn-border':'#f87171',
       '--danger-btn-text': '#b91c1c',
+      '--radius':          '14px',
+      '--radius-sm':       '10px',
+      '--shadow':          '0 16px 40px rgba(15, 23, 42, 0.12)',
     }
   }
 };
+
+const BML_UI_REV_KEY = 'bml_ui_rev';
+const BML_UI_REV = 2; // Aurora default look
 
 // Apply theme CSS variables to a DOM element
 function bmlApplyTheme(themeId, el) {
@@ -170,5 +246,25 @@ function bmlApplyTheme(themeId, el) {
   }
   if (el === document.documentElement || el === document.body) {
     document.documentElement.style.colorScheme = theme.colorScheme || 'dark';
+  }
+}
+
+// One-time migrate to Aurora on UI refresh; users can still switch themes after
+function bmlLoadThemeId(cb) {
+  try {
+    chrome.storage.sync.get([BML_THEME_KEY, BML_UI_REV_KEY], (r) => {
+      let themeId = r[BML_THEME_KEY] || BML_DEFAULT_THEME;
+      if (r[BML_UI_REV_KEY] !== BML_UI_REV) {
+        themeId = BML_DEFAULT_THEME;
+        chrome.storage.sync.set({
+          [BML_THEME_KEY]: themeId,
+          [BML_UI_REV_KEY]: BML_UI_REV
+        });
+      }
+      if (!BML_THEMES[themeId]) themeId = BML_DEFAULT_THEME;
+      cb(themeId);
+    });
+  } catch (_) {
+    cb(BML_DEFAULT_THEME);
   }
 }
