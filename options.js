@@ -1276,14 +1276,65 @@ document.getElementById('github-check-bml-btn').addEventListener('click', () => 
   });
 });
 
-document.getElementById('github-update-bml-btn').addEventListener('click', () => {
+function bmlConfirmDialog({ title, bodyHtml, okLabel = 'OK', cancelLabel = 'Cancel' } = {}) {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('bml-confirm-overlay');
+    const titleEl = document.getElementById('bml-confirm-title');
+    const bodyEl = document.getElementById('bml-confirm-body');
+    const okBtn = document.getElementById('bml-confirm-ok');
+    const cancelBtn = document.getElementById('bml-confirm-cancel');
+    const closeBtn = document.getElementById('bml-confirm-close');
+    if (!overlay || !titleEl || !bodyEl || !okBtn || !cancelBtn) {
+      resolve(window.confirm(String(title || 'Confirm')));
+      return;
+    }
+
+    titleEl.textContent = title || 'Confirm';
+    bodyEl.innerHTML = bodyHtml || '';
+    okBtn.textContent = okLabel;
+    cancelBtn.textContent = cancelLabel;
+
+    const finish = (value) => {
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.removeEventListener('click', onOverlay);
+      document.removeEventListener('keydown', onKey);
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      closeBtn?.removeEventListener('click', onCancel);
+      resolve(value);
+    };
+    const onOk = () => finish(true);
+    const onCancel = () => finish(false);
+    const onOverlay = (e) => { if (e.target === overlay) finish(false); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') finish(false);
+      if (e.key === 'Enter') finish(true);
+    };
+
+    overlay.addEventListener('click', onOverlay);
+    document.addEventListener('keydown', onKey);
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    closeBtn?.addEventListener('click', onCancel);
+
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    okBtn.focus();
+  });
+}
+
+document.getElementById('github-update-bml-btn').addEventListener('click', async () => {
   const hasLocal = !!(bmlData && bmlData.groups && bmlData.groups.length);
   if (hasLocal) {
-    const ok = confirm(
-      'Replace your bookmarklet library with the latest bookmarklets.json from GitHub?\n\n' +
-      'URL-group links are preserved. Local edits to scripts will be overwritten.\n\n' +
-      'OK = Update from GitHub\nCancel = Keep current library'
-    );
+    const ok = await bmlConfirmDialog({
+      title: 'Update from GitHub',
+      okLabel: 'Update from GitHub',
+      cancelLabel: 'Keep current',
+      bodyHtml:
+        '<p>Replace your bookmarklet library with the latest <code>bookmarklets.json</code> from GitHub?</p>' +
+        '<p class="bml-confirm-note">URL-group links are preserved. Local edits to scripts will be overwritten.</p>'
+    });
     if (!ok) return;
   }
 

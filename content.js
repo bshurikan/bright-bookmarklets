@@ -305,6 +305,16 @@
 .bml-btn-primary{background:var(--btn-primary-bg,linear-gradient(135deg,var(--gradient-from),var(--gradient-to)));color:var(--on-accent,#fff);box-shadow:var(--btn-primary-glow,none)}
 .bml-btn-primary:hover{filter:brightness(1.06);box-shadow:var(--btn-primary-glow-hover,var(--btn-primary-glow,none))}
 .bml-item.search-hide{display:none}
+#bml-confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483647;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(2px);padding:24px}
+#bml-confirm-overlay.open{opacity:1;pointer-events:all}
+#bml-confirm-modal{background:var(--modal-bg,var(--panel));border:1px solid var(--border);border-radius:var(--radius);width:min(400px,100%);box-shadow:var(--shadow);transform:translateY(10px) scale(.98);transition:transform .2s;overflow:hidden}
+#bml-confirm-overlay.open #bml-confirm-modal{transform:translateY(0) scale(1)}
+.bml-confirm-header{padding:16px 18px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bml-confirm-title{font-size:15px;font-weight:700;letter-spacing:-0.02em;color:var(--title-color,var(--heading));background:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
+.bml-confirm-body{padding:16px 18px;color:var(--text-2,var(--text));font-size:13px;line-height:1.55}
+.bml-confirm-body p+p{margin-top:10px}
+.bml-confirm-note{color:var(--on-sky-desc,var(--text-muted));font-size:12px}
+.bml-confirm-footer{padding:12px 18px 16px;border-top:1px solid var(--border-subtle);display:flex;gap:8px;justify-content:flex-end}
 `;
 
   function buildSidebar() {
@@ -393,6 +403,7 @@
     // Modal (appended outside sidebar so it covers full page)
     const overlay = buildModal();
     root.shadowRoot.appendChild(overlay);
+    root.shadowRoot.appendChild(buildConfirmModal());
 
     document.documentElement.appendChild(root);
 
@@ -722,6 +733,7 @@
     if (!sidebarOpen) return;
     // Leave open while a modal is up (overlay owns that interaction)
     if (getEl('bml-modal-overlay')?.classList.contains('open')) return;
+    if (getEl('bml-confirm-overlay')?.classList.contains('open')) return;
     const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
     const panel = getEl('bml-panel');
     const tab = getEl('bml-tab');
@@ -843,6 +855,75 @@
     modal.append(mHdr, mBody, mFoot);
     overlay.appendChild(modal);
     return overlay;
+  }
+
+  function buildConfirmModal() {
+    const overlay = el('div', { id: 'bml-confirm-overlay', 'aria-hidden': 'true' });
+    const modal = el('div', { id: 'bml-confirm-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bml-confirm-title' });
+
+    const hdr = el('div', { class: 'bml-confirm-header' });
+    const title = el('div', { class: 'bml-confirm-title', id: 'bml-confirm-title' }, 'Confirm');
+    const close = el('button', { class: 'bml-modal-close', id: 'bml-confirm-close', title: 'Close', type: 'button' }, '✕');
+    hdr.append(title, close);
+
+    const body = el('div', { class: 'bml-confirm-body', id: 'bml-confirm-body' });
+
+    const foot = el('div', { class: 'bml-confirm-footer' });
+    const cancel = el('button', { class: 'bml-btn bml-btn-ghost', id: 'bml-confirm-cancel', type: 'button' }, 'Cancel');
+    const ok = el('button', { class: 'bml-btn bml-btn-primary', id: 'bml-confirm-ok', type: 'button' }, 'OK');
+    foot.append(cancel, ok);
+
+    modal.append(hdr, body, foot);
+    overlay.appendChild(modal);
+    return overlay;
+  }
+
+  function bmlConfirmDialog({ title, bodyHtml, okLabel = 'OK', cancelLabel = 'Cancel' } = {}) {
+    return new Promise(resolve => {
+      const overlay = getEl('bml-confirm-overlay');
+      const titleEl = getEl('bml-confirm-title');
+      const bodyEl = getEl('bml-confirm-body');
+      const okBtn = getEl('bml-confirm-ok');
+      const cancelBtn = getEl('bml-confirm-cancel');
+      const closeBtn = getEl('bml-confirm-close');
+      if (!overlay || !titleEl || !bodyEl || !okBtn || !cancelBtn) {
+        resolve(window.confirm(String(title || 'Confirm')));
+        return;
+      }
+
+      titleEl.textContent = title || 'Confirm';
+      bodyEl.innerHTML = bodyHtml || '';
+      okBtn.textContent = okLabel;
+      cancelBtn.textContent = cancelLabel;
+
+      const finish = (value) => {
+        overlay.classList.remove('open');
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.removeEventListener('click', onOverlay);
+        document.removeEventListener('keydown', onKey, true);
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        closeBtn?.removeEventListener('click', onCancel);
+        resolve(value);
+      };
+      const onOk = () => finish(true);
+      const onCancel = () => finish(false);
+      const onOverlay = (e) => { if (e.target === overlay) finish(false); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      };
+
+      overlay.addEventListener('click', onOverlay);
+      document.addEventListener('keydown', onKey, true);
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      closeBtn?.addEventListener('click', onCancel);
+
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+      okBtn.focus();
+    });
   }
 
   function openGroupModal(groupId) {
@@ -1210,13 +1291,17 @@
     });
   }
 
-  function updateFromGithub() {
+  async function updateFromGithub() {
     const hasLocal = !!(data?.groups?.length);
     if (hasLocal) {
-      const ok = confirm(
-        'Replace bookmarklets with the latest library from GitHub?\n\n' +
-        'URL-group links stay. Script edits will be overwritten.'
-      );
+      const ok = await bmlConfirmDialog({
+        title: 'Update from GitHub',
+        okLabel: 'Update from GitHub',
+        cancelLabel: 'Keep current',
+        bodyHtml:
+          '<p>Replace bookmarklets with the latest library from GitHub?</p>' +
+          '<p class="bml-confirm-note">URL-group links stay. Script edits will be overwritten.</p>'
+      });
       if (!ok) return;
     }
     const btn = getEl('bml-github');
