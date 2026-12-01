@@ -1,0 +1,41 @@
+---
+description: Multi-hop bookmarklet navigation — avoid click-then-wait races
+alwaysApply: true
+---
+
+# Bookmarklet navigation races
+
+Brightspace (and similar) often navigate **immediately** after a control click. Page JS dies on unload. Timing differs by machine/network, so “works at work, stalls at home” is usually a race—not different logic.
+
+## Rules
+
+1. **Never** `click()` then `await waitFor(...)` on the *current* page when that click is expected to navigate.
+2. Prefer returning a background handoff **before** navigation can kill the script:
+   - `__bmlClickThenWaitNavigate` + `__bmlClickNames` (listener attaches, then background clicks)
+   - or `saveRun` / stash, then `__bmlWaitNavigate` only if the click already happened safely in-extension
+3. Persist stage in `sessionStorage` (and pass `__bmlStash` when useful) **before** yielding to the background.
+4. On resume, match the **destination** URL (e.g. `copy_select_confirm.d2l`), not only the pre-click page.
+5. Don’t burn long `waitFor` budgets on exact text when a **single unique result** is enough; prefer loose/sole-match first.
+
+## Anti-pattern
+
+```js
+// BAD — fast nav unloads before this returns
+clickButton(continueBtn);
+await waitFor(() => findOffsetCheckbox(document), 4000);
+return { __bmlWaitNavigate: true };
+```
+
+## Pattern
+
+```js
+// GOOD — background clicks after the listener is armed
+saveRun({ ...run, stage: 'offset' });
+return {
+  __bmlClickThenWaitNavigate: true,
+  __bmlClickNames: ['Continue'],
+  __bmlFromUrl: location.href,
+  __bmlStash: { ...run, stage: 'offset' },
+  __bmlStashKey: RUN_KEY
+};
+```

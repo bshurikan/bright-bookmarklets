@@ -1,0 +1,173 @@
+// file-link.js - File System Access handle storage (extension IndexedDB) + apply helpers.
+// Loaded by the service worker and file-bridge.html (with storage.js).
+
+const BML_FILE_IDB = 'bml_file_link_db';
+const BML_FILE_STORE = 'handles';
+const BML_FILE_KEY = 'bookmarklets';
+const BML_LINKED_META_KEY = 'bml_linked_file';
+const BML_FILE_OP_RESULT_KEY = 'bml_file_op_result';
+
+function bmlIdbReq(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB request failed'));
+  });
+}
+
+function bmlOpenFileDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(BML_FILE_IDB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(BML_FILE_STORE)) {
+        db.createObjectStore(BML_FILE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+  });
+}
+
+function bmlIsFileHandle(handle) {
+  return !!(handle && typeof handle.getFile === 'function');
+}
+
+async function bmlStoreFileHandle(handle) {
+  if (!bmlIsFileHandle(handle)) {
+    throw new Error('Invalid file handle (must pick the file in the extension popup)');
+  }
+  const db = await bmlOpenFileDb();
+  try {
+    const tx = db.transaction(BML_FILE_STORE, 'readwrite');
+    tx.objectStore(BML_FILE_STORE).put(handle, BML_FILE_KEY);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Failed to store file handle'));
+      tx.onabort = () => reject(tx.error || new Error('Store aborted'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function bmlGetFileHandle() {
+  const db = await bmlOpenFileDb();
+  try {
+    const tx = db.transaction(BML_FILE_STORE, 'readonly');
+    const handle = (await bmlIdbReq(tx.objectStore(BML_FILE_STORE).get(BML_FILE_KEY))) || null;
+    if (handle && !bmlIsFileHandle(handle)) {
+      // Broken handle from an older content-script transfer - drop it
+      db.close();
+      await bmlClearFileHandle();
+      return null;
+    }
+    return handle;
+  } finally {
+    try { db.close(); } catch (_) {}
+  }
+}
+
+async function bmlClearFileHandle() {
+  const db = await bmlOpenFileDb();
+  try {
+    const tx = db.transaction(BML_FILE_STORE, 'readwrite');
+    tx.objectStore(BML_FILE_STORE).delete(BML_FILE_KEY);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+  await chrome.storage.local.remove(BML_LINKED_META_KEY);
+}
+
+async function bmlEnsureFilePermission(handle, mode) {
+  const opts = { mode: mode || 'read' };
+  if (!handle?.queryPermission || !handle?.requestPermission) return true;
+  if ((await handle.queryPermission(opts)) === 'granted') return true;
+  if ((await handle.requestPermission(opts)) === 'granted') return true;
+  return false;
+}
+
+function bmlParseBookmarkletsJson(text) {
+  const parsed = JSON.parse(text);
+  if (!Array.isArray(parsed.groups)) throw new Error('Invalid format - expected { groups: [...] }');
+  const { hotkeys: importedHotkeys, ...rest } = parsed;
+  const cleaned = {};
+  if (importedHotkeys && typeof importedHotkeys === 'object') {
+    for (const [s, id] of Object.entries(importedHotkeys)) {
+      if (typeof bmlFindItemById === 'function' && bmlFindItemById(rest, id)) cleaned[s] = id;
+    }
+  }
+  return { data: rest, hotkeys: cleaned };
+}
+
+function bmlApplyBookmarkletsPayload(payload) {
+  const fileName = payload.fileName || 'bookmarklets.json';
+  return new Promise((resolve, reject) => {
+    bmlSaveData(payload.data, err => {
+      if (err) return reject(new Error(err.message || String(err)));
+      bmlSaveHotkeys(payload.hotkeys, err2 => {
+        if (err2) return reject(new Error(err2.message || String(err2)));
+        chrome.storage.local.set({
+          [BML_LINKED_META_KEY]: { name: fileName, linkedAt: Date.now() },
+          [BML_FILE_OP_RESULT_KEY]: {
+            ok: true,
+            message: payload.resultMessage || ('Loaded ' + fileName),
+            ts: Date.now()
+          }
+        }, () => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
+          }
+          resolve({ name: fileName });
+        });
+      });
+    });
+  });
+}
+
+function bmlReportFileOpError(message) {
+  return new Promise(resolve => {
+    chrome.storage.local.set({
+      [BML_FILE_OP_RESULT_KEY]: { ok: false, message: String(message || 'File operation failed'), ts: Date.now() }
+    }, () => resolve());
+  });
+}
+
+async function bmlReadLinkedFileText() {
+  const handle = await bmlGetFileHandle();
+  if (!handle) {
+    const err = new Error('No linked file - use Import first');
+    err.code = 'nolink';
+    throw err;
+  }
+  if (!bmlIsFileHandle(handle)) {
+    await bmlClearFileHandle();
+    const err = new Error('Linked file was invalid - Import again to re-link');
+    err.code = 'nolink';
+    throw err;
+  }
+  const perm = handle.queryPermission
+    ? await handle.queryPermission({ mode: 'read' })
+    : 'granted';
+  if (perm !== 'granted') {
+    const err = new Error('permission');
+    err.code = 'permission';
+    err.handle = handle;
+    throw err;
+  }
+  const file = await handle.getFile();
+  return { text: await file.text(), name: handle.name || file.name, handle };
+}
+
+const BML_OPEN_PICKER_OPTS = {
+  types: [{
+    description: 'Bookmarklets JSON',
+    accept: { 'application/json': ['.json'] }
+  }],
+  excludeAcceptAllOption: false,
+  multiple: false
+};

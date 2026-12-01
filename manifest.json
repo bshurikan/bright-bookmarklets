@@ -1,0 +1,85 @@
+{
+  "update_url": "https://clients2.google.com/service/update2/crx",
+
+  "manifest_version": 3,
+  "name": "Bookmarklets",
+  "version": "1.1.31",
+  "description": "A slick sidebar for your dev bookmarklets: navigate paths, inject queries, run JS, URL find & replace. Hotkeys 1-9. Scripts can navigate then continue. Only on roots you pick.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["themes.js", "storage.js", "content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "commands": {
+    "run-bookmarklet-1": {
+      "suggested_key": { "default": "Ctrl+Shift+1", "mac": "Command+Shift+1" },
+      "description": "Run bookmarklet slot 1"
+    },
+    "run-bookmarklet-2": {
+      "suggested_key": { "default": "Ctrl+Shift+2", "mac": "Command+Shift+2" },
+      "description": "Run bookmarklet slot 2"
+    },
+    "run-bookmarklet-3": {
+      "suggested_key": { "default": "Ctrl+Shift+3", "mac": "Command+Shift+3" },
+      "description": "Run bookmarklet slot 3"
+    },
+    "run-bookmarklet-4": {
+      "suggested_key": { "default": "Ctrl+Shift+4", "mac": "Command+Shift+4" },
+      "description": "Run bookmarklet slot 4"
+    },
+    "run-bookmarklet-5": {
+      "description": "Run bookmarklet slot 5"
+    },
+    "run-bookmarklet-6": {
+      "description": "Run bookmarklet slot 6"
+    },
+    "run-bookmarklet-7": {
+      "description": "Run bookmarklet slot 7"
+    },
+    "run-bookmarklet-8": {
+      "description": "Run bookmarklet slot 8"
+    },
+    "run-bookmarklet-9": {
+      "description": "Run bookmarklet slot 9"
+    }
+  }
+}

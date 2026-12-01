@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bookmarklets - Link file</title>
+  <style>
+    :root {
+      --bg: #12141a;
+      --panel: #1a1d26;
+      --text: #e8eaf0;
+      --muted: #9aa3b5;
+      --accent: #6ea8fe;
+      --border: #2a3142;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    h1 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+    p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #0b1020;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    #status { margin-top: 12px; min-height: 1.2em; font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+    #status.ok { color: #7ddea0; }
+    #status.err { color: #f0a0a0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Refresh linked file</h1>
+    <p id="blurb">Re-read your linked bookmarklets.json and overwrite the sidebar. First use picks and links the file - prefer “Allow on every visit” if Chrome asks.</p>
+    <button type="button" id="action">Refresh now</button>
+    <div id="status"></div>
+  </div>
+  <script src="storage.js"></script>
+  <script src="file-link.js"></script>
+  <script src="file-bridge.js"></script>
+</body>
+</html>

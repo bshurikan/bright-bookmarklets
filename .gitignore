@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~
+
+# Archives / local dumps
+*.7z
+*.zip
+*.rar
+
+# Secrets / local env
+.env
+.env.*
+*.pem
+credentials.json
