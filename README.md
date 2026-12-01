@@ -7,7 +7,7 @@
 **Version:** 1.3.0 (MV3)  
 **Status:** Working Aurora-styled sidebar extension for Brightspace utility bookmarklets.
 
-A Chrome/Edge Manifest V3 extension that runs curated JS bookmarklets from a page sidebar: multi-hop navigation handoffs, hotkeys 1–9, URL-root gating, and JSON import/export (linked-file refresh + GitHub library sync).
+A Chrome/Edge Manifest V3 extension that runs curated JS bookmarklets from a page sidebar: multi-hop navigation handoffs, hotkeys 1-9, URL-root gating, and JSON import/export (linked-file refresh + GitHub library sync).
 
 Built for course-ops workflows (copy components, roll over, Turnitin re-enable, mapping, and more) without naming a specific LMS in the product brand.
 
@@ -17,14 +17,14 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 
 | Capability | What it does |
 |---|---|
-| **Sidebar runner** | Right-edge panel on allowed URL roots — groups, search, run, edit, notes |
+| **Sidebar runner** | Right-edge panel on allowed URL roots - groups, search, run, edit, notes |
 | **Multi-hop scripts** | Background re-inject after navigate / click / wait (`__bmlNavigate`, stash, Save handoffs) |
 | **Opener + poll scripts** | Copy Components / Turnitin flows that drive a child window |
-| **Hotkeys 1–9** | Speed-dial slots (`Ctrl/Cmd+Shift+1–4` suggested) |
+| **Hotkeys 1-9** | Speed-dial slots (`Ctrl/Cmd+Shift+1-4` suggested) |
 | **URL roots** | Extension only injects / runs on host patterns you allow |
 | **JSON sync** | Import / Export / Refresh from a linked `bookmarklets.json` |
 | **GitHub library** | One-click pull of `bookmarklets.json` from this repo; daily background check |
-| **Themes** | Aurora (default), Oceanic, Midnight, Light — shared across sidebar, popup, options |
+| **Themes** | Aurora (default), Oceanic, Midnight, Light - shared across sidebar, popup, options |
 | **Prefs bridge** | Durable prefs for Map Course / Import Shared Modules via `chrome.storage` |
 
 ---
@@ -36,11 +36,11 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 3. Open **Settings** from the toolbar popup
 4. Add your Brightspace host under **URL Roots** (e.g. `courselink.uoguelph.ca`)
 5. Open a matching course page → use the right-edge tab to open the sidebar
-6. Run a bookmarklet, or pin hotkeys 1–9 under **Settings → Bookmarklets**
+6. Run a bookmarklet, or pin hotkeys 1-9 under **Settings → Bookmarklets**
 
 Optional sync:
-- **Import** / **Refresh** — local `bookmarklets.json` (File System Access / file bridge)
-- **Update from GitHub** — Settings or sidebar ☁; pulls [`bookmarklets.json`](https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/main/bookmarklets.json) on `main` (preserves URL-group links). First install also seeds the bundled copy.
+- **Import** / **Refresh** - local `bookmarklets.json` (File System Access / file bridge)
+- **Update from GitHub** - Settings or sidebar ☁; pulls [`bookmarklets.json`](https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/main/bookmarklets.json) on `main` (preserves URL-group links). First install also seeds the bundled copy.
 
 ---
 
@@ -126,7 +126,7 @@ Group: **Courselink Utilities** (names reflect local ops; edit freely in Setting
 
 ## Themes
 
-Default **Aurora** — deep navy, teal accent, ice→violet gradients (aligned with the CourseProduction runner / Aurore-inspired look).
+Default **Aurora** - deep navy, teal accent, ice→violet gradients (aligned with the CourseProduction runner / Aurore-inspired look).
 
 Also available: **Oceanic**, **Midnight**, **Light**.
 
@@ -135,7 +135,7 @@ Also available: **Oceanic**, **Midnight**, **Light**.
 ## Privacy / collaboration
 
 - Public repo: avoid committing secrets, course PII, or private credentials
-- Bookmarklet JSON may contain institution-specific OUs / URLs — treat as ops config
+- Bookmarklet JSON may contain institution-specific OUs / URLs - treat as ops config
 - Prefer PRs for new scripts; keep large archives and local dumps out of git (see `.gitignore`)
 
 ---

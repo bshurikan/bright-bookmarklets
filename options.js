@@ -1214,7 +1214,7 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
 });
 
 function formatGithubSyncStatus(meta) {
-  if (!meta) return 'Not synced yet — use Update from GitHub to pull the public library.';
+  if (!meta) return 'Not synced yet - use Update from GitHub to pull the public library.';
   const parts = [];
   if (meta.updateAvailable) parts.push('Update available');
   else if (meta.source === 'github' && meta.lastAppliedAt) parts.push('Up to date with GitHub');

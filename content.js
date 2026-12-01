@@ -1277,7 +1277,7 @@
     chrome.storage.local.get('bml_github_sync', r => {
       const meta = r.bml_github_sync;
       if (meta?.updateAvailable) {
-        btn.title = 'Update available from GitHub — click to apply';
+        btn.title = 'Update available from GitHub - click to apply';
         btn.classList.add('update');
       } else if (meta?.lastAppliedAt) {
         btn.title = 'Update bookmarklets from GitHub (last applied ' +
