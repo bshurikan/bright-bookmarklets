@@ -1212,3 +1212,108 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
     btn.disabled = false;
   }
 });
+
+function formatGithubSyncStatus(meta) {
+  if (!meta) return 'Not synced yet — use Update from GitHub to pull the public library.';
+  const parts = [];
+  if (meta.updateAvailable) parts.push('Update available');
+  else if (meta.source === 'github' && meta.lastAppliedAt) parts.push('Up to date with GitHub');
+  else if (meta.source === 'bundled') parts.push('Using shipped library');
+  else parts.push('Synced');
+
+  if (meta.groupCount != null) parts.push(meta.groupCount + ' group' + (meta.groupCount === 1 ? '' : 's'));
+  if (meta.lastAppliedAt) parts.push('applied ' + new Date(meta.lastAppliedAt).toLocaleString());
+  else if (meta.lastCheckedAt) parts.push('checked ' + new Date(meta.lastCheckedAt).toLocaleString());
+  if (meta.lastError) parts.push('last error: ' + meta.lastError);
+  return parts.join(' · ');
+}
+
+function refreshGithubStatusUi(meta) {
+  const el = document.getElementById('github-sync-status');
+  if (!el) return;
+  el.textContent = formatGithubSyncStatus(meta);
+  el.style.color = meta?.updateAvailable
+    ? 'var(--accent-bright, var(--accent))'
+    : (meta?.lastError ? 'var(--error-text)' : '');
+}
+
+function reloadBmlFromStorage(doneMsg, doneType) {
+  bmlLoadData(stored => {
+    bmlData = stored || { groups: [] };
+    bmlLoadHotkeys(map => {
+      bmlHotkeys = map || {};
+      renderBmlGroups();
+      broadcastRootsUpdate();
+      if (doneMsg) toast(doneMsg, doneType || 'ok');
+    });
+  });
+}
+
+function requestGithubStatus() {
+  chrome.runtime.sendMessage({ type: 'BML_GITHUB_STATUS' }, res => {
+    if (chrome.runtime.lastError || !res?.ok) {
+      refreshGithubStatusUi({ lastError: res?.error || chrome.runtime.lastError?.message || 'Status unavailable' });
+      return;
+    }
+    refreshGithubStatusUi(res.meta);
+  });
+}
+
+document.getElementById('github-check-bml-btn').addEventListener('click', () => {
+  const btn = document.getElementById('github-check-bml-btn');
+  btn.disabled = true;
+  toast('Checking GitHub…', '');
+  chrome.runtime.sendMessage({ type: 'BML_GITHUB_CHECK', force: true }, res => {
+    btn.disabled = false;
+    if (chrome.runtime.lastError || !res?.ok) {
+      toast(res?.error || chrome.runtime.lastError?.message || 'Check failed', 'err');
+      requestGithubStatus();
+      return;
+    }
+    refreshGithubStatusUi(res.meta);
+    if (res.updateAvailable) toast('Update available on GitHub', 'ok');
+    else toast('Already up to date', 'ok');
+  });
+});
+
+document.getElementById('github-update-bml-btn').addEventListener('click', () => {
+  const hasLocal = !!(bmlData && bmlData.groups && bmlData.groups.length);
+  if (hasLocal) {
+    const ok = confirm(
+      'Replace your bookmarklet library with the latest bookmarklets.json from GitHub?\n\n' +
+      'URL-group links are preserved. Local edits to scripts will be overwritten.\n\n' +
+      'OK = Update from GitHub\nCancel = Keep current library'
+    );
+    if (!ok) return;
+  }
+
+  const btn = document.getElementById('github-update-bml-btn');
+  btn.disabled = true;
+  toast('Updating from GitHub…', '');
+  chrome.runtime.sendMessage({ type: 'BML_GITHUB_UPDATE', force: true }, res => {
+    btn.disabled = false;
+    if (chrome.runtime.lastError || !res?.ok) {
+      toast(res?.error || chrome.runtime.lastError?.message || 'GitHub update failed', 'err');
+      requestGithubStatus();
+      return;
+    }
+    refreshGithubStatusUi(res.meta);
+    if (res.unchanged && !res.applied) {
+      toast('Already up to date with GitHub', 'ok');
+      return;
+    }
+    reloadBmlFromStorage(
+      '✓ Updated from GitHub (' + (res.groupCount || 0) + ' group' + ((res.groupCount === 1) ? '' : 's') + ')',
+      'ok'
+    );
+  });
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes[BML_GITHUB_META_KEY]) {
+    refreshGithubStatusUi(changes[BML_GITHUB_META_KEY].newValue || null);
+  }
+});
+
+requestGithubStatus();

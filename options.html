@@ -682,6 +682,17 @@
         </div>
       </div>
       <div class="section">
+        <div class="section-header">
+          <span class="section-title">GitHub library</span>
+          <span class="section-desc">Pull the latest <code>bookmarklets.json</code> from the public repo (keeps your URL-group links).</span>
+        </div>
+        <div class="export-import-row">
+          <button class="export-btn" id="github-update-bml-btn" title="Replace local bookmarklets with GitHub main">☁ Update from GitHub</button>
+          <button class="export-btn" id="github-check-bml-btn" title="Check for a newer bookmarklets.json without applying">Check</button>
+        </div>
+        <p id="github-sync-status" class="section-desc" style="margin-top:10px">Checking sync status…</p>
+      </div>
+      <div class="section">
         <div class="section-header"><span class="section-title">Data</span></div>
         <div class="danger-row">
           <div class="danger-info"><p>Reset all bookmarklet data</p><span>Removes all groups, bookmarklets, and URL group links. Cannot be undone.</span></div>

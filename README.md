@@ -4,10 +4,10 @@
 
 # Bright Bookmarklets
 
-**Version:** 1.2.0 (MV3)  
+**Version:** 1.3.0 (MV3)  
 **Status:** Working Aurora-styled sidebar extension for Brightspace utility bookmarklets.
 
-A Chrome/Edge Manifest V3 extension that runs curated JS bookmarklets from a page sidebar: multi-hop navigation handoffs, hotkeys 1–9, URL-root gating, and JSON import/export (including a linked-file refresh path).
+A Chrome/Edge Manifest V3 extension that runs curated JS bookmarklets from a page sidebar: multi-hop navigation handoffs, hotkeys 1–9, URL-root gating, and JSON import/export (linked-file refresh + GitHub library sync).
 
 Built for course-ops workflows (copy components, roll over, Turnitin re-enable, mapping, and more) without naming a specific LMS in the product brand.
 
@@ -23,6 +23,7 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 | **Hotkeys 1–9** | Speed-dial slots (`Ctrl/Cmd+Shift+1–4` suggested) |
 | **URL roots** | Extension only injects / runs on host patterns you allow |
 | **JSON sync** | Import / Export / Refresh from a linked `bookmarklets.json` |
+| **GitHub library** | One-click pull of `bookmarklets.json` from this repo; daily background check |
 | **Themes** | Aurora (default), Oceanic, Midnight, Light — shared across sidebar, popup, options |
 | **Prefs bridge** | Durable prefs for Map Course / Import Shared Modules via `chrome.storage` |
 
@@ -37,7 +38,9 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 5. Open a matching course page → use the right-edge tab to open the sidebar
 6. Run a bookmarklet, or pin hotkeys 1–9 under **Settings → Bookmarklets**
 
-Optional: use **Import** / **Refresh** to pull an external `bookmarklets.json` (File System Access / file bridge).
+Optional sync:
+- **Import** / **Refresh** — local `bookmarklets.json` (File System Access / file bridge)
+- **Update from GitHub** — Settings or sidebar ☁; pulls [`bookmarklets.json`](https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/main/bookmarklets.json) on `main` (preserves URL-group links). First install also seeds the bundled copy.
 
 ---
 
@@ -47,11 +50,11 @@ Optional: use **Import** / **Refresh** to pull an external `bookmarklets.json` (
 Toolbar popup / Options / Sidebar
         │
         ▼
-chrome.storage (bml_data, roots, hotkeys, theme)
+chrome.storage (bml_data, roots, hotkeys, theme, github sync meta)
         │
         ├──► content.js     sidebar UI + root gate + theme
         └──► background.js  EXECUTE_SCRIPT + multi-hop handoffs
-                    │
+                    │         + bundled seed + GitHub fetch (alarms)
                     ▼
               page MAIN world (eval bookmarklet code)
                     │
@@ -74,12 +77,13 @@ Navigation races (click-then-wait on unload) are documented in `.cursor/rules/bo
 
 ```
 bright-bookmarklets/
-  manifest.json          # MV3 extension manifest (v1.2.0)
-  background.js          # scripting + hop orchestration
+  manifest.json          # MV3 extension manifest (v1.3.0)
+  background.js          # scripting + hop orchestration + sync alarms
   content.js             # sidebar (shadow DOM) + root matching
   themes.js              # Aurora / Oceanic / Midnight / Light
   storage.js             # chrome.storage helpers
   bookmarklets.json      # shipped bookmarklet library
+  github-sync.js         # fetch / check / apply remote JSON
   options.html / .js     # settings UI
   popup.html / .js       # toolbar popup
   welcome.html / .js     # first-install tip
@@ -114,9 +118,9 @@ Group: **Courselink Utilities** (names reflect local ops; edit freely in Setting
 |---|---|
 | **Toolbar popup** | Root status, counts, shortcuts, open Settings |
 | **Settings → Roots** | Allowed host patterns + URL groups |
-| **Settings → Bookmarklets** | Groups, items, notes, hotkey slots, import/export |
+| **Settings → Bookmarklets** | Groups, items, notes, hotkey slots, import/export, GitHub update |
 | **Settings → Theme** | Aurora (default) and alternates |
-| **Sidebar** | Day-to-day run / search / quick edit |
+| **Sidebar** | Day-to-day run / search / quick edit + ☁ GitHub update |
 
 ---
 
@@ -136,11 +140,23 @@ Also available: **Oceanic**, **Midnight**, **Light**.
 
 ---
 
+## GitHub library sync
+
+| Action | Where |
+|---|---|
+| **Update from GitHub** | Settings → Bookmarklets, or sidebar ☁ |
+| **Check** | Settings → Bookmarklets (no overwrite) |
+| **Daily check** | Background alarm flags `updateAvailable` (does not auto-apply) |
+| **First install** | Seeds bundled `bookmarklets.json` into storage |
+
+Remote source: `https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/main/bookmarklets.json`
+
+---
+
 ## Still later / known follow-ups
 
 - Chain bookmarklets (`onSuccess` → next item id)
 - Unattended / parallel runs (favor multi-hop over opener-poll)
-- Optional “Update bookmarklets from GitHub” fetch into storage
 - SVG icon set for item types (beyond emoji tiles)
 - Migrate remaining opener-poll scripts onto background handoffs
 

@@ -12,7 +12,7 @@
 //   { __bmlRunOnMatch, __bmlStash? }    → reuse/open matching tab, stash, run; helper may
 //                                        return { __bmlResumeCaller, __bmlStash } to continue here
 
-importScripts('storage.js', 'file-link.js');
+importScripts('storage.js', 'file-link.js', 'github-sync.js');
 
 function openFileBridge(op) {
   const url = chrome.runtime.getURL('file-bridge.html?op=' + encodeURIComponent(op || 'import'));
@@ -60,14 +60,39 @@ async function tryRefreshInServiceWorker() {
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') {
-    if (chrome.runtime.openOptionsPage) {
-      chrome.runtime.openOptionsPage();
-    } else {
-      chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
-    }
-  }
+  bmlEnsureGithubAlarm();
+  bmlSeedBundledBookmarkletsIfEmpty()
+    .then(seed => {
+      if (seed?.seeded) {
+        // Quiet first seed — options page still opens below on install.
+        console.info('[Bright Bookmarklets] Seeded bundled library (' + seed.groupCount + ' groups)');
+      }
+    })
+    .catch(err => {
+      console.warn('[Bright Bookmarklets] Bundled seed failed:', err?.message || err);
+    })
+    .finally(() => {
+      if (details.reason === 'install') {
+        if (chrome.runtime.openOptionsPage) {
+          chrome.runtime.openOptionsPage();
+        } else {
+          chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
+        }
+      }
+    });
 });
+
+chrome.runtime.onStartup.addListener(() => {
+  bmlEnsureGithubAlarm();
+});
+
+if (chrome.alarms?.onAlarm) {
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name !== BML_GITHUB_ALARM) return;
+    bmlSyncBookmarkletsFromGithub({ apply: false })
+      .catch(err => console.warn('[Bright Bookmarklets] GitHub check failed:', err?.message || err));
+  });
+}
 
 function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
@@ -656,6 +681,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.storage.local.get(BML_LINKED_META_KEY, r => {
       sendResponse({ ok: true, meta: r[BML_LINKED_META_KEY] || null });
     });
+    return true;
+  }
+
+  if (msg.type === 'BML_GITHUB_STATUS') {
+    bmlGetGithubMeta()
+      .then(meta => sendResponse({ ok: true, meta, url: BML_GITHUB_RAW_URL }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_GITHUB_CHECK') {
+    bmlSyncBookmarkletsFromGithub({ apply: false, force: !!msg.force })
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_GITHUB_UPDATE') {
+    bmlSyncBookmarkletsFromGithub({ apply: true, force: !!msg.force })
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
     return true;
   }
 });

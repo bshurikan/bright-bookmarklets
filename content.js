@@ -259,8 +259,9 @@
 #bml-footer{position:absolute;bottom:0;left:0;right:0;padding:10px 12px;border-top:1px solid rgba(120,200,220,.1);background:rgba(11,16,28,.94);display:flex;gap:6px;align-items:stretch;backdrop-filter:blur(8px)}
 #bml-footer button{flex:1;padding:8px;border-radius:999px;border:1px solid rgba(120,200,220,.18);background:rgba(26,35,56,.9);color:#8b97b0;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
 #bml-footer button:hover{background:rgba(79,209,197,.12);color:#7ef0e4;border-color:rgba(79,209,197,.4);box-shadow:0 0 14px rgba(79,209,197,.14)}
-#bml-footer button#bml-refresh{flex:0 0 auto;min-width:38px;padding:7px 8px;font-size:14px;line-height:1}
-#bml-footer button#bml-refresh:disabled{opacity:.45;cursor:default}
+#bml-footer button#bml-refresh,#bml-footer button#bml-github{flex:0 0 auto;min-width:38px;padding:7px 8px;font-size:14px;line-height:1}
+#bml-footer button#bml-refresh:disabled,#bml-footer button#bml-github:disabled{opacity:.45;cursor:default}
+#bml-footer button#bml-github.update{color:#7ef0e4;border-color:rgba(79,209,197,.55);box-shadow:0 0 12px rgba(79,209,197,.18)}
 #bml-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2147483647;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(2px)}
 #bml-modal-overlay.open{opacity:1;pointer-events:all}
 #bml-modal{background:linear-gradient(165deg,#1a2338 0%,#12182a 100%);border:1px solid var(--border);border-radius:18px;width:380px;max-height:85vh;overflow-y:auto;box-shadow:var(--shadow,0 24px 60px rgba(0,0,0,.6)),0 0 0 1px rgba(79,209,197,.08);transform:translateY(10px) scale(.97);transition:transform .2s}
@@ -361,7 +362,12 @@
       title: 'Refresh - link bookmarklets.json on first use, then re-read it',
       onclick: refreshData
     }, '↻');
-    footer.append(exportBtn, importBtn, refreshBtn);
+    const githubBtn = el('button', {
+      id: 'bml-github',
+      title: 'Update bookmarklets from GitHub',
+      onclick: updateFromGithub
+    }, '☁');
+    footer.append(exportBtn, importBtn, refreshBtn, githubBtn);
 
     // Toast
     const toast = el('div', { id: 'bml-toast' });
@@ -378,6 +384,7 @@
 
     renderGroups();
     updateRefreshButton();
+    updateGithubButton();
   }
 
   /* ─── Render ─────────────────────────────────────────────────────── */
@@ -1164,6 +1171,54 @@
     });
   }
 
+  function updateGithubButton() {
+    const btn = getEl('bml-github');
+    if (!btn) return;
+    chrome.storage.local.get('bml_github_sync', r => {
+      const meta = r.bml_github_sync;
+      if (meta?.updateAvailable) {
+        btn.title = 'Update available from GitHub — click to apply';
+        btn.classList.add('update');
+      } else if (meta?.lastAppliedAt) {
+        btn.title = 'Update bookmarklets from GitHub (last applied ' +
+          new Date(meta.lastAppliedAt).toLocaleString() + ')';
+        btn.classList.remove('update');
+      } else {
+        btn.title = 'Update bookmarklets from GitHub';
+        btn.classList.remove('update');
+      }
+      btn.disabled = false;
+    });
+  }
+
+  function updateFromGithub() {
+    const hasLocal = !!(data?.groups?.length);
+    if (hasLocal) {
+      const ok = confirm(
+        'Replace bookmarklets with the latest library from GitHub?\n\n' +
+        'URL-group links stay. Script edits will be overwritten.'
+      );
+      if (!ok) return;
+    }
+    const btn = getEl('bml-github');
+    if (btn) btn.disabled = true;
+    showToast('Updating from GitHub…', '');
+    chrome.runtime.sendMessage({ type: 'BML_GITHUB_UPDATE', force: true }, res => {
+      if (btn) btn.disabled = false;
+      if (chrome.runtime.lastError || !res?.ok) {
+        showToast(res?.error || chrome.runtime.lastError?.message || 'GitHub update failed', 'error');
+        updateGithubButton();
+        return;
+      }
+      updateGithubButton();
+      if (res.unchanged && !res.applied) {
+        showToast('Already up to date', 'success');
+        return;
+      }
+      showToast('✓ Updated from GitHub', 'success');
+    });
+  }
+
   /* ─── Toast ──────────────────────────────────────────────────────── */
   let toastTimer;
   function showToast(msg, type = '') {
@@ -1273,11 +1328,13 @@
       if (document.getElementById('bml-root')) renderGroups();
     }
     if (changes.bml_linked_file) updateRefreshButton();
+    if (changes.bml_github_sync) updateGithubButton();
     if (changes.bml_file_op_result?.newValue) {
       const r = changes.bml_file_op_result.newValue;
       if (r && r.ts && Date.now() - r.ts < 8000) {
         showToast((r.ok ? '✓ ' : '') + (r.message || (r.ok ? 'Done' : 'Failed')), r.ok ? 'success' : 'error');
         updateRefreshButton();
+        updateGithubButton();
       }
     }
   });

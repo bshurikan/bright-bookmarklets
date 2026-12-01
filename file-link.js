@@ -6,6 +6,7 @@ const BML_FILE_STORE = 'handles';
 const BML_FILE_KEY = 'bookmarklets';
 const BML_LINKED_META_KEY = 'bml_linked_file';
 const BML_FILE_OP_RESULT_KEY = 'bml_file_op_result';
+const BML_GITHUB_META_KEY = 'bml_github_sync';
 
 function bmlIdbReq(req) {
   return new Promise((resolve, reject) => {
@@ -110,14 +111,21 @@ function bmlApplyBookmarkletsPayload(payload) {
       if (err) return reject(new Error(err.message || String(err)));
       bmlSaveHotkeys(payload.hotkeys, err2 => {
         if (err2) return reject(new Error(err2.message || String(err2)));
-        chrome.storage.local.set({
-          [BML_LINKED_META_KEY]: { name: fileName, linkedAt: Date.now() },
+        const patch = {
           [BML_FILE_OP_RESULT_KEY]: {
             ok: true,
             message: payload.resultMessage || ('Loaded ' + fileName),
             ts: Date.now()
           }
-        }, () => {
+        };
+        // Local file Refresh/Import should re-link; GitHub/bundled seeds should not.
+        if (!payload.skipLinkedMeta) {
+          patch[BML_LINKED_META_KEY] = { name: fileName, linkedAt: Date.now() };
+        }
+        if (payload.githubMeta && typeof payload.githubMeta === 'object') {
+          patch[BML_GITHUB_META_KEY] = payload.githubMeta;
+        }
+        chrome.storage.local.set(patch, () => {
           if (chrome.runtime.lastError) {
             reject(new Error(chrome.runtime.lastError.message));
             return;

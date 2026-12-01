@@ -1,0 +1,231 @@
+// github-sync.js - fetch bookmarklets.json from the public GitHub repo.
+// Loaded by the service worker (with storage.js + file-link.js).
+
+const BML_GITHUB_OWNER = 'bshurikan';
+const BML_GITHUB_REPO = 'bright-bookmarklets';
+const BML_GITHUB_BRANCH = 'main';
+const BML_GITHUB_PATH = 'bookmarklets.json';
+const BML_GITHUB_RAW_URL =
+  'https://raw.githubusercontent.com/' +
+  BML_GITHUB_OWNER + '/' + BML_GITHUB_REPO + '/' +
+  BML_GITHUB_BRANCH + '/' + BML_GITHUB_PATH;
+// BML_GITHUB_META_KEY is defined in file-link.js (shared with apply helpers).
+const BML_GITHUB_ALARM = 'bml_github_check';
+const BML_GITHUB_CHECK_PERIOD_MINUTES = 60 * 24; // daily
+
+function bmlGithubHash(text) {
+  // FNV-1a 32-bit — enough to detect remote content changes without crypto.
+  let h = 0x811c9dc5;
+  const s = String(text || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+}
+
+function bmlGetGithubMeta() {
+  return new Promise(resolve => {
+    chrome.storage.local.get(BML_GITHUB_META_KEY, r => {
+      resolve(r[BML_GITHUB_META_KEY] || null);
+    });
+  });
+}
+
+function bmlSetGithubMeta(meta) {
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.set({ [BML_GITHUB_META_KEY]: meta || {} }, () => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+        return;
+      }
+      resolve(meta);
+    });
+  });
+}
+
+function bmlPreserveUrlGroupIds(incomingGroups, previousGroups) {
+  const prev = Array.isArray(previousGroups) ? previousGroups : [];
+  const byId = new Map(prev.map(g => [g.id, g]));
+  const byName = new Map(prev.map(g => [g.name, g]));
+  for (const g of incomingGroups || []) {
+    const match = (g.id && byId.get(g.id)) || (g.name && byName.get(g.name));
+    if (match && Array.isArray(match.urlGroupIds) && match.urlGroupIds.length) {
+      g.urlGroupIds = match.urlGroupIds.slice();
+    }
+  }
+  return incomingGroups;
+}
+
+async function bmlLoadDataAsync() {
+  return new Promise(resolve => bmlLoadData(stored => resolve(stored || { groups: [] })));
+}
+
+async function bmlFetchGithubBookmarkletsText({ etag } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (etag) headers['If-None-Match'] = etag;
+  const res = await fetch(BML_GITHUB_RAW_URL, {
+    method: 'GET',
+    headers,
+    cache: 'no-store'
+  });
+  if (res.status === 304) {
+    return { unchanged: true, etag: etag || res.headers.get('etag') || null };
+  }
+  if (!res.ok) {
+    throw new Error('GitHub fetch failed (' + res.status + ')');
+  }
+  const text = await res.text();
+  if (!text || !text.trim()) throw new Error('GitHub returned an empty bookmarklets.json');
+  return {
+    text,
+    etag: res.headers.get('etag') || null,
+    unchanged: false
+  };
+}
+
+/**
+ * Check / optionally apply remote bookmarklets.json.
+ * @param {{ apply?: boolean, force?: boolean }} opts
+ *   apply=false → check only (sets updateAvailable)
+ *   apply=true  → replace local library when remote differs (or force)
+ */
+async function bmlSyncBookmarkletsFromGithub(opts = {}) {
+  const apply = !!opts.apply;
+  const force = !!opts.force;
+  const prevMeta = (await bmlGetGithubMeta()) || {};
+  const checkedAt = Date.now();
+
+  let remote;
+  try {
+    remote = await bmlFetchGithubBookmarkletsText({
+      etag: (!force && prevMeta.etag) ? prevMeta.etag : undefined
+    });
+  } catch (err) {
+    const failed = {
+      ...prevMeta,
+      lastCheckedAt: checkedAt,
+      lastError: err.message || String(err),
+      source: 'github'
+    };
+    await bmlSetGithubMeta(failed);
+    throw err;
+  }
+
+  if (remote.unchanged) {
+    const meta = {
+      ...prevMeta,
+      etag: remote.etag || prevMeta.etag || null,
+      lastCheckedAt: checkedAt,
+      lastError: null,
+      updateAvailable: false,
+      source: 'github',
+      url: BML_GITHUB_RAW_URL
+    };
+    await bmlSetGithubMeta(meta);
+    return { ok: true, unchanged: true, applied: false, meta };
+  }
+
+  const contentHash = bmlGithubHash(remote.text);
+  const payload = bmlParseBookmarkletsJson(remote.text);
+  const groupCount = (payload.data.groups || []).length;
+  const sameAsApplied = !force && prevMeta.contentHash && prevMeta.contentHash === contentHash;
+
+  if (!apply) {
+    const updateAvailable = !sameAsApplied;
+    const meta = {
+      ...prevMeta,
+      etag: remote.etag || prevMeta.etag || null,
+      remoteHash: contentHash,
+      lastCheckedAt: checkedAt,
+      lastError: null,
+      updateAvailable,
+      pendingGroupCount: groupCount,
+      source: 'github',
+      url: BML_GITHUB_RAW_URL
+    };
+    await bmlSetGithubMeta(meta);
+    return { ok: true, unchanged: sameAsApplied, applied: false, updateAvailable, meta, groupCount };
+  }
+
+  if (sameAsApplied) {
+    const meta = {
+      ...prevMeta,
+      etag: remote.etag || prevMeta.etag || null,
+      contentHash,
+      remoteHash: contentHash,
+      lastCheckedAt: checkedAt,
+      lastError: null,
+      updateAvailable: false,
+      source: 'github',
+      url: BML_GITHUB_RAW_URL
+    };
+    await bmlSetGithubMeta(meta);
+    return { ok: true, unchanged: true, applied: false, meta, groupCount };
+  }
+
+  const previous = await bmlLoadDataAsync();
+  bmlPreserveUrlGroupIds(payload.data.groups || [], previous.groups || []);
+
+  const appliedAt = Date.now();
+  const meta = {
+    etag: remote.etag || null,
+    contentHash,
+    remoteHash: contentHash,
+    lastCheckedAt: checkedAt,
+    lastAppliedAt: appliedAt,
+    lastError: null,
+    updateAvailable: false,
+    groupCount,
+    source: 'github',
+    branch: BML_GITHUB_BRANCH,
+    url: BML_GITHUB_RAW_URL
+  };
+
+  payload.fileName = 'GitHub (' + BML_GITHUB_BRANCH + ')';
+  payload.resultMessage = 'Updated from GitHub (' + groupCount + ' group' + (groupCount === 1 ? '' : 's') + ')';
+  payload.skipLinkedMeta = true;
+  payload.githubMeta = meta;
+  await bmlApplyBookmarkletsPayload(payload);
+
+  return { ok: true, unchanged: false, applied: true, meta, groupCount };
+}
+
+async function bmlSeedBundledBookmarkletsIfEmpty() {
+  const existing = await bmlLoadDataAsync();
+  if (existing?.groups?.length) return { seeded: false };
+
+  const url = chrome.runtime.getURL(BML_GITHUB_PATH);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Could not load bundled bookmarklets.json (' + res.status + ')');
+  const text = await res.text();
+  const payload = bmlParseBookmarkletsJson(text);
+  const groupCount = (payload.data.groups || []).length;
+  const contentHash = bmlGithubHash(text);
+
+  payload.fileName = 'bookmarklets.json (bundled)';
+  payload.resultMessage = 'Loaded shipped bookmarklets';
+  payload.skipLinkedMeta = true;
+  payload.githubMeta = {
+    contentHash,
+    remoteHash: contentHash,
+    lastAppliedAt: Date.now(),
+    lastCheckedAt: Date.now(),
+    lastError: null,
+    updateAvailable: false,
+    groupCount,
+    source: 'bundled',
+    branch: BML_GITHUB_BRANCH,
+    url: BML_GITHUB_RAW_URL
+  };
+  await bmlApplyBookmarkletsPayload(payload);
+  return { seeded: true, groupCount };
+}
+
+function bmlEnsureGithubAlarm() {
+  if (!chrome.alarms?.create) return;
+  chrome.alarms.create(BML_GITHUB_ALARM, {
+    delayInMinutes: 1,
+    periodInMinutes: BML_GITHUB_CHECK_PERIOD_MINUTES
+  });
+}
