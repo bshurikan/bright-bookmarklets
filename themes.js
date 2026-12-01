@@ -24,6 +24,7 @@ function bmlClassicChrome({ accentRgb, onAccent = '#ffffff' }) {
     '--footer-bg':        'var(--panel)',
     '--footer-btn-bg':    'var(--raised)',
     '--soft-surface':     'var(--surface)',
+    '--well':             'var(--panel)',
     '--title-bg':         'none',
     '--title-color':      'var(--heading)',
     '--title-clip':       'border-box',
@@ -85,13 +86,16 @@ const BML_THEMES = {
       '--tab-glow':         '-4px 0 18px rgba(0,0,0,.35), 0 0 0 1px rgba(79,209,197,.18)',
       '--tab-glow-hover':   '-4px 0 22px rgba(79,209,197,.22)',
       // Canvas sky paints the live aurora; these are quiet CSS fallbacks (reduced motion / no JS).
-      '--panel-bg':         'radial-gradient(120% 60% at 30% -10%, rgba(0,255,204,.16), transparent 60%), radial-gradient(90% 50% at 75% -5%, rgba(138,92,255,.18), transparent 60%), radial-gradient(80% 40% at 55% 10%, rgba(51,187,255,.12), transparent 70%), #0b1424',
+      // Full pages use the live canvas; sidebar uses stars-only over this quiet base.
+      '--panel-bg':         '#0b1424',
       '--page-bg':          '#0b1424',
       '--modal-bg':         'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
       '--note-bg':          'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
       '--footer-bg':        'rgba(11, 20, 36, 0.82)',
       '--footer-btn-bg':    'rgba(26, 35, 56, 0.82)',
-      '--soft-surface':     'rgba(14, 26, 51, 0.62)',
+      // Chrome chrome can stay slightly glass; content wells stay solid.
+      '--soft-surface':     'rgba(14, 26, 51, 0.72)',
+      '--well':             '#12182a',
       '--title-bg':         'linear-gradient(120deg, #ffffff 18%, #7ef0e4 85%, #8a5cff 160%)',
       '--title-color':      'transparent',
       '--title-clip':       'text',

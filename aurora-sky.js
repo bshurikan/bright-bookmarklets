@@ -1,6 +1,7 @@
 // aurora-sky.js — Boréale/Aurore-style night sky (curtains + stars).
 // Adapted from aurore.boreale.dev/assets/chrome.js (Apache-2.0 / borealis lineage).
 // Only runs while the Aurora theme is active.
+// Options: { curtains: true } (default) or { curtains: false } for stars-only.
 
 (function (global) {
   const ABYSS = '#0b1424';
@@ -13,7 +14,8 @@
   /** @type {Map<Element, object>} */
   const mounts = new Map();
 
-  function createMount(canvas) {
+  function createMount(canvas, opts) {
+    const curtainsOn = opts?.curtains !== false;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     const glow = document.createElement('canvas');
@@ -35,16 +37,18 @@
       soft.height = glow.height;
       let seed = 7;
       const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const density = Math.max(18, Math.round((w * h) / 2600));
+      // Sidebar (stars-only) gets a denser field; full sky keeps Aurore density.
+      const dens = curtainsOn ? 2600 : 1800;
+      const density = Math.max(18, Math.round((w * h) / dens));
       stars = Array.from({ length: density }, () => ({
         x: random() * w,
-        y: random() * h * 0.78,
+        y: random() * h * (curtainsOn ? 0.78 : 1),
         r: random() * 1.1 + 0.2,
-        a: random() * 0.6 + 0.2,
+        a: random() * 0.6 + 0.25,
       }));
     }
 
-    function draw(t) {
+    function drawCurtains(t) {
       const gw = glow.width, gh = glow.height;
       gtx.globalCompositeOperation = 'source-over';
       gtx.clearRect(0, 0, gw, gh);
@@ -66,14 +70,17 @@
           gtx.fillRect(x, base - length, step + 1, length);
         }
       }
-
-      ctx.fillStyle = ABYSS;
-      ctx.fillRect(0, 0, w, h);
       stx.clearRect(0, 0, gw, gh);
       try { stx.filter = 'blur(0.8px)'; } catch (_) {}
       stx.drawImage(glow, 0, 0);
       try { stx.filter = 'none'; } catch (_) {}
       ctx.drawImage(soft, 0, 0, w, h);
+    }
+
+    function draw(t) {
+      ctx.fillStyle = ABYSS;
+      ctx.fillRect(0, 0, w, h);
+      if (curtainsOn) drawCurtains(t);
       for (const s of stars) {
         ctx.fillStyle = `rgba(232,238,247,${s.a})`;
         ctx.beginPath();
@@ -91,8 +98,12 @@
     function start() {
       cancelAnimationFrame(frame);
       if (!enabled) return;
-      if (still.matches || document.hidden || !seen) draw(last || performance.now());
-      else frame = requestAnimationFrame(loop);
+      // Stars-only: paint once (and on resize). Full sky animates unless reduced motion.
+      if (!curtainsOn || still.matches || document.hidden || !seen) {
+        draw(last || performance.now());
+        return;
+      }
+      frame = requestAnimationFrame(loop);
     }
 
     function onResize() {
@@ -120,6 +131,7 @@
     }
 
     return {
+      curtains: curtainsOn,
       enable() {
         enabled = true;
         canvas.parentElement?.classList.add('is-on');
@@ -162,16 +174,24 @@
 
   /**
    * Attach / toggle the night sky for Aurora.
-   * @param {Element} host - element that should contain the sky (body, panel, …)
+   * @param {Element} host
    * @param {boolean} on
+   * @param {{ curtains?: boolean }} [opts] - curtains default true; false = stars only
    */
-  function bmlSyncAuroraSky(host, on) {
+  function bmlSyncAuroraSky(host, on, opts) {
     if (!host) return;
+    const wantCurtains = opts?.curtains !== false;
     const wrap = ensureWrap(host);
     const canvas = wrap.querySelector('canvas');
     let mount = mounts.get(host);
+    // Recreate if curtain mode changed (sidebar vs page).
+    if (mount && mount.curtains !== wantCurtains) {
+      mount.destroy();
+      mounts.delete(host);
+      mount = null;
+    }
     if (!mount) {
-      mount = createMount(canvas);
+      mount = createMount(canvas, { curtains: wantCurtains });
       if (!mount) return;
       mounts.set(host, mount);
     }

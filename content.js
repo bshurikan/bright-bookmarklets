@@ -1269,7 +1269,8 @@
     try {
       const panel = root.shadowRoot.getElementById('bml-panel');
       if (panel && typeof bmlSyncAuroraSky === 'function') {
-        bmlSyncAuroraSky(panel, currentTheme === 'aurora');
+        // Sidebar: starry night only — no animated aurora curtains.
+        bmlSyncAuroraSky(panel, currentTheme === 'aurora', { curtains: false });
       }
     } catch (_) {}
     // Update search icon SVG color (can't use var() in data URIs)
