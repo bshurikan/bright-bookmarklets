@@ -194,7 +194,9 @@
 #bml-sidebar.open #bml-tab{right:320px}
 #bml-panel{position:fixed;top:0;right:-320px;width:320px;height:100vh;background:var(--panel-bg,var(--panel));border-left:1px solid var(--border);box-shadow:-8px 0 32px rgba(0,0,0,.5);display:flex;flex-direction:column;pointer-events:all;transition:right .3s cubic-bezier(.4,0,.2,1);z-index:2147483646;overflow:hidden;backdrop-filter:blur(var(--chrome-blur,0px));color:var(--text)}
 #bml-sidebar.open #bml-panel{right:0}
-#bml-panel>.bml-sky{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden}
+#bml-panel>.bml-sky{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 18%,rgba(0,0,0,.55) 42%,rgba(0,0,0,.18) 68%,transparent 92%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 18%,rgba(0,0,0,.55) 42%,rgba(0,0,0,.18) 68%,transparent 92%)}
 #bml-panel>.bml-sky.is-on{display:block}
 #bml-aurora-band{position:absolute;top:0;left:0;right:0;height:168px;z-index:0;pointer-events:none;overflow:hidden;display:none}
 #bml-aurora-band.is-on{display:block}
