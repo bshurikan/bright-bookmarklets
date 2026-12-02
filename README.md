@@ -109,6 +109,7 @@ Group: **Courselink Utilities** (names reflect local ops; edit freely in Setting
 | **Ares Removal** | Remove Ares widget, navbar entry, modules, and folders |
 | **Map Course** | Drive the course-request / mapping flow on the CR tool |
 | **Re-Enable Turnitin on Instructor Behalf** | Impersonate → Assignments → Re-Enable → refresh / error check |
+| **LockDown Browser - Fix It All** | Open the LockDown Browser tool, then press Fix It on every Respondus dashboard error row |
 
 ---
 
