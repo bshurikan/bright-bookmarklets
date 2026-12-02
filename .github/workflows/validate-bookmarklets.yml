@@ -40,4 +40,4 @@ jobs:
       - name: Check the shipped library
         run: node scripts/validate-bookmarklets.mjs bookmarklets.json
       - name: Run the validator tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs

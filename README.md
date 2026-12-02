@@ -50,7 +50,7 @@ Optional sync:
 
 ```sh
 node scripts/validate-bookmarklets.mjs bookmarklets.json
-node --test tests/
+node --test tests/*.test.mjs
 ```
 
 Both run in CI (`.github/workflows/validate-bookmarklets.yml`) on any change to `bookmarklets.json`, the validator, or the tests - so a malformed addition fails the PR before it reaches the library.
