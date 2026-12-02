@@ -53,7 +53,7 @@ node scripts/validate-bookmarklets.mjs bookmarklets.json
 node --test tests/*.test.mjs
 ```
 
-Both run in CI (`.github/workflows/validate-bookmarklets.yml`) on any change to `bookmarklets.json`, the validator, or the tests - so a malformed addition fails the PR before it reaches the library.
+Both run in CI (`.github/workflows/validate-bookmarklets.yml`) on any change to `bookmarklets.json`, the validator, or the tests - so a malformed addition fails the PR before it reaches the library. CI uses `actions/setup-node` to install the latest stable Node on `ubuntu-latest`.
 
 ---
 
