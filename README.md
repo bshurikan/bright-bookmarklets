@@ -44,6 +44,19 @@ Optional sync:
 
 ---
 
+## Validation
+
+`scripts/validate-bookmarklets.mjs` checks the library the way the extension reads it: root and group shape, unique group/item ids, item types, per-type config fields, script code that parses as JavaScript, `#rrggbb` tile colours, and hotkey slots 1-9 pointing at real items. `tests/` covers each rule with mutations of the shipped file, using Node's built-in test runner (no dependencies).
+
+```sh
+node scripts/validate-bookmarklets.mjs bookmarklets.json
+node --test tests/
+```
+
+Both run in CI (`.github/workflows/validate-bookmarklets.yml`) on any change to `bookmarklets.json`, the validator, or the tests - so a malformed addition fails the PR before it reaches the library.
+
+---
+
 ## Architecture
 
 ```
@@ -90,6 +103,9 @@ bright-bookmarklets/
   file-bridge.*          # File System Access helper window
   file-link.js           # linked JSON refresh
   icons/                 # logo + 16/32/48/128 toolbar icons
+  scripts/               # validate-bookmarklets.mjs - library checks
+  tests/                 # node:test cases for the validator
+  .github/workflows/     # CI: validate bookmarklets.json on change
   .cursor/rules/         # agent nav-race guidance
 ```
 
