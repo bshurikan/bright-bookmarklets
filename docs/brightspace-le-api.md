@@ -216,4 +216,4 @@ Existing UI-driven examples: Course Roll Over, Import Shared Modules, LockDown F
 
 | Date | Note |
 |---|---|
-| 2026-03-04 | Initial inventory after Discussion After End (session LE API + availability types) proved out on CourseLink |
+| 2026-12-04 | Initial inventory after Discussion After End (session LE API + availability types) proved out on CourseLink |
