@@ -105,6 +105,7 @@ bright-bookmarklets/
   icons/                 # logo + 16/32/48/128 toolbar icons
   scripts/               # validate-bookmarklets.mjs - library checks
   tests/                 # node:test cases for the validator
+  docs/                  # Brightspace LE API bookmarklet reference
   .github/workflows/     # CI: validate bookmarklets.json on change
   .cursor/rules/         # agent nav-race guidance
 ```
@@ -126,6 +127,11 @@ Group: **Courselink Utilities** (names reflect local ops; edit freely in Setting
 | **Map Course** | Drive the course-request / mapping flow on the CR tool |
 | **Re-Enable Turnitin on Instructor Behalf** | Impersonate → Assignments → Re-Enable → refresh / error check |
 | **LockDown Browser - Fix It All** | Open the LockDown Browser tool, then press Fix It on every Respondus dashboard error row; reloads and relaunches to recover from the Respondus "Unexpected Error" page |
+| **Rubric Fill from HTML** | Pick a source rubric table, then create/open a rubric and fill structure + text |
+| **Rubric Points** | Edit Points / Custom Points (and overall %) on a rubric Edit Structure page |
+| **Discussion After End** | Modal: pick dated discussion topics and set After end to submission or access restricted (LE API) |
+
+See also [`docs/brightspace-le-api.md`](docs/brightspace-le-api.md) for the same-session Valence/LE API inventory (quizzes, dropbox, content, grades, …).
 
 ---
 
@@ -186,4 +192,5 @@ Remote source: `https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/
 | `icons/Bright Bookmarklets.png` | Brand / README logo |
 | `icons/icon{16,32,48,128}.png` | Extension toolbar icons |
 | `bookmarklets.json` | Canonical shipped library |
+| `docs/brightspace-le-api.md` | Session LE API inventory for future API bookmarklets |
 | `.cursor/rules/bookmarklet-navigation.mdc` | Multi-hop race rules |
