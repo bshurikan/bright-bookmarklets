@@ -64,9 +64,14 @@ chrome.runtime.onInstalled.addListener((details) => {
   bmlCheckExtensionUpdate().catch(() => {});
   bmlSeedBundledBookmarkletsIfEmpty()
     .then(seed => {
-      if (seed?.seeded) {
+      if (seed?.seeded || seed?.seededRoots || seed?.seededUrlGroups) {
         // Quiet first seed — options page still opens below on install.
-        console.info('[Bright Bookmarklets] Seeded bundled library (' + seed.groupCount + ' groups)');
+        console.info(
+          '[Bright Bookmarklets] Seeded bundled library' +
+          (seed.seeded ? (' (' + seed.groupCount + ' groups)') : '') +
+          (seed.seededRoots ? ' + global URL roots' : '') +
+          (seed.seededUrlGroups ? ' + URL groups' : '')
+        );
       }
     })
     .catch(err => {

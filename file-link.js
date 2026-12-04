@@ -94,14 +94,59 @@ async function bmlEnsureFilePermission(handle, mode) {
 function bmlParseBookmarkletsJson(text) {
   const parsed = JSON.parse(text);
   if (!Array.isArray(parsed.groups)) throw new Error('Invalid format - expected { groups: [...] }');
-  const { hotkeys: importedHotkeys, ...rest } = parsed;
+  const {
+    hotkeys: importedHotkeys,
+    roots: importedRoots,
+    urlGroups: importedUrlGroups,
+    ...rest
+  } = parsed;
+  // Keep bookmarklet library storage free of URL-root config.
+  delete rest.roots;
+  delete rest.urlGroups;
   const cleaned = {};
   if (importedHotkeys && typeof importedHotkeys === 'object') {
     for (const [s, id] of Object.entries(importedHotkeys)) {
       if (typeof bmlFindItemById === 'function' && bmlFindItemById(rest, id)) cleaned[s] = id;
     }
   }
-  return { data: rest, hotkeys: cleaned };
+  return {
+    data: rest,
+    hotkeys: cleaned,
+    roots: Array.isArray(importedRoots) ? importedRoots.map(String).map(s => s.trim()).filter(Boolean) : [],
+    urlGroups: Array.isArray(importedUrlGroups) ? importedUrlGroups : []
+  };
+}
+
+/** Seed Global URL Roots / URL groups from library JSON when storage is empty. */
+function bmlSeedUrlConfigIfEmpty(roots, urlGroups) {
+  return new Promise(resolve => {
+    const incomingRoots = Array.isArray(roots) ? roots.map(String).map(s => s.trim()).filter(Boolean) : [];
+    const incomingGroups = Array.isArray(urlGroups) ? urlGroups : [];
+    if (!incomingRoots.length && !incomingGroups.length) {
+      resolve({ seededRoots: false, seededGroups: false });
+      return;
+    }
+    chrome.storage.sync.get(['bml_roots', 'bml_url_groups'], r => {
+      const patch = {};
+      let seededRoots = false;
+      let seededGroups = false;
+      if (!(r.bml_roots || []).length && incomingRoots.length) {
+        patch.bml_roots = incomingRoots;
+        seededRoots = true;
+      }
+      if (!(r.bml_url_groups || []).length && incomingGroups.length) {
+        patch.bml_url_groups = incomingGroups;
+        seededGroups = true;
+      }
+      if (!Object.keys(patch).length) {
+        resolve({ seededRoots, seededGroups });
+        return;
+      }
+      chrome.storage.sync.set(patch, () => {
+        resolve({ seededRoots, seededGroups, error: chrome.runtime.lastError || null });
+      });
+    });
+  });
 }
 
 function bmlApplyBookmarkletsPayload(payload) {
@@ -111,27 +156,33 @@ function bmlApplyBookmarkletsPayload(payload) {
       if (err) return reject(new Error(err.message || String(err)));
       bmlSaveHotkeys(payload.hotkeys, err2 => {
         if (err2) return reject(new Error(err2.message || String(err2)));
-        const patch = {
-          [BML_FILE_OP_RESULT_KEY]: {
-            ok: true,
-            message: payload.resultMessage || ('Loaded ' + fileName),
-            ts: Date.now()
+        const finish = () => {
+          const patch = {
+            [BML_FILE_OP_RESULT_KEY]: {
+              ok: true,
+              message: payload.resultMessage || ('Loaded ' + fileName),
+              ts: Date.now()
+            }
+          };
+          // Local file Refresh/Import should re-link; GitHub/bundled seeds should not.
+          if (!payload.skipLinkedMeta) {
+            patch[BML_LINKED_META_KEY] = { name: fileName, linkedAt: Date.now() };
           }
+          if (payload.githubMeta && typeof payload.githubMeta === 'object') {
+            patch[BML_GITHUB_META_KEY] = payload.githubMeta;
+          }
+          chrome.storage.local.set(patch, () => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+              return;
+            }
+            resolve({ name: fileName });
+          });
         };
-        // Local file Refresh/Import should re-link; GitHub/bundled seeds should not.
-        if (!payload.skipLinkedMeta) {
-          patch[BML_LINKED_META_KEY] = { name: fileName, linkedAt: Date.now() };
-        }
-        if (payload.githubMeta && typeof payload.githubMeta === 'object') {
-          patch[BML_GITHUB_META_KEY] = payload.githubMeta;
-        }
-        chrome.storage.local.set(patch, () => {
-          if (chrome.runtime.lastError) {
-            reject(new Error(chrome.runtime.lastError.message));
-            return;
-          }
-          resolve({ name: fileName });
-        });
+        // First installs (empty roots) pick up Global URL Roots from the JSON.
+        bmlSeedUrlConfigIfEmpty(payload.roots, payload.urlGroups)
+          .catch(() => ({ seededRoots: false }))
+          .then(finish);
       });
     });
   });

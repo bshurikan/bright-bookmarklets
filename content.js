@@ -243,25 +243,28 @@
 .bml-item-icon.type-script{background:var(--type-script)}
 .bml-item-icon.type-replace{background:var(--type-replace)}
 .bml-item-icon.type-switchroot{background:var(--type-switchroot)}
-.bml-item-info{flex:1;min-width:0}
+.bml-item-info{flex:1;min-width:0;padding-right:0}
+.bml-item:hover .bml-item-info,.bml-item:focus-within .bml-item-info{padding-right:72px}
 .bml-item-name{color:var(--heading);font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bml-item-desc{color:var(--on-sky-desc,var(--text-muted));font-size:10px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .bml-hotkey-badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;margin-left:6px;border-radius:var(--radius-pill);background:var(--accent);color:var(--on-accent,#fff);font-size:9px;font-weight:700;font-family:ui-monospace,Consolas,monospace;vertical-align:middle;flex-shrink:0}
-.bml-item-trail{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex-shrink:0;width:68px}
-.bml-note-wrap{position:relative;flex-shrink:0;width:22px;height:22px;opacity:0;pointer-events:none;transition:opacity .15s}
-.bml-item:hover .bml-note-wrap,.bml-item:focus-within .bml-note-wrap,.bml-item.has-open-note .bml-note-wrap,.bml-note-wrap.open,.bml-note-wrap:has(.has-notes){opacity:1;pointer-events:auto}
-.bml-note-btn{width:22px;height:22px;background:none;border:none;border-radius:var(--radius-ctl);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;padding:0;opacity:.55;transition:opacity .15s,background .15s,color .15s;color:var(--text-muted)}
-.bml-note-btn:hover,.bml-note-wrap.open .bml-note-btn{opacity:1;background:var(--accent-soft,var(--hover));color:var(--accent-bright,var(--accent))}
+.bml-item-trail{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:flex-end;gap:2px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}
+.bml-item:hover .bml-item-trail,.bml-item:focus-within .bml-item-trail{opacity:1;pointer-events:auto}
+.bml-note-wrap{position:relative;flex-shrink:0;width:22px;height:22px}
+.bml-note-btn{width:22px;height:22px;background:none;border:none;border-radius:var(--radius-ctl);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.55;transition:opacity .15s,background .15s,color .15s;color:var(--text-muted)}
+.bml-note-btn:hover{opacity:1;background:var(--accent-soft,var(--hover));color:var(--accent-bright,var(--accent))}
 .bml-note-btn.has-notes{opacity:.9;color:var(--accent)}
-.bml-note-popup{position:absolute;right:0;top:calc(100% + 4px);width:240px;background:var(--note-bg,var(--panel));border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow);padding:8px;z-index:2147483647;display:none}
-.bml-note-popup.open{display:block}
-.bml-note-label{color:var(--text-label);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
-.bml-note-textarea{width:100%;min-height:72px;max-height:160px;resize:vertical;background:var(--raised);border:1px solid var(--border);border-radius:var(--radius-ctl);color:var(--text);font-size:11px;line-height:1.4;padding:7px 8px;outline:none;font-family:inherit}
-.bml-note-textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring,transparent)}
-.bml-note-textarea::placeholder{color:var(--text-ghost)}
-.bml-note-hint{color:var(--text-ghost);font-size:9px;margin-top:4px}
-.bml-item-actions{display:flex;gap:2px;flex-shrink:0;opacity:0;pointer-events:none;transition:opacity .15s}
-.bml-item:hover .bml-item-actions,.bml-item:focus-within .bml-item-actions,.bml-item.has-open-note .bml-item-actions{opacity:1;pointer-events:auto}
+.bml-note-btn svg{width:14px;height:14px;display:block;pointer-events:none}
+#bml-modal.notes-wide{width:min(560px,94vw)}
+.bml-notes-view,.bml-textarea.bml-notes-textarea{background:var(--raised);border:1px solid var(--border);border-radius:var(--radius-ctl);color:var(--text);font-family:inherit;font-size:15px;line-height:1.65;padding:14px 16px;white-space:pre-wrap;word-break:break-word;min-height:min(45vh,320px);max-height:65vh;box-sizing:border-box;width:100%}
+.bml-notes-view{overflow:auto;cursor:text}
+.bml-notes-view:hover{border-color:var(--accent-border,var(--accent))}
+.bml-notes-view.is-empty{color:var(--text-ghost);font-style:italic}
+.bml-textarea.bml-notes-textarea{resize:vertical;outline:none}
+.bml-textarea.bml-notes-textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring,transparent)}
+.bml-notes-view .bml-note-line{display:block}
+.bml-notes-view .bml-note-line+.bml-note-line{margin-top:.55em}
+.bml-item-actions{display:flex;gap:2px;flex-shrink:0}
 .bml-add-item-btn{width:100%;background:none;border:1px dashed var(--border);color:var(--text-ghost);font-size:11px;padding:8px;border-radius:var(--radius-pill);cursor:pointer;margin-top:6px;transition:border-color .15s,color .15s,background .15s;display:flex;align-items:center;justify-content:center;gap:4px}
 .bml-add-item-btn:hover{border-color:var(--accent-border,var(--accent));color:var(--accent-bright,var(--accent));background:var(--accent-softer,transparent)}
 #bml-toast{position:fixed;bottom:60px;right:16px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:12px;padding:10px 14px;border-radius:var(--radius-card);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2147483647;max-width:280px;box-shadow:var(--shadow)}
@@ -439,8 +442,6 @@
   function renderGroups() {
     const container = getEl('bml-groups');
     if (!container) return;
-    const root = document.getElementById('bml-root')?.shadowRoot;
-    root?.querySelectorAll(':scope > .bml-note-popup').forEach(p => p.remove());
     container.innerHTML = '';
 
     for (const group of data.groups) {
@@ -493,89 +494,113 @@
     return div;
   }
 
-  function attachNotesPopup(wrap, item) {
-    const btn = wrap.querySelector('.bml-note-btn');
-    const popup = wrap.querySelector('.bml-note-popup');
-    const ta = wrap.querySelector('.bml-note-textarea');
-    if (!btn || !popup || !ta) return;
+  const NOTE_INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8" r="1.15" fill="currentColor"/></svg>';
 
-    let hideTimer = null;
-    const syncBtn = () => {
-      const filled = !!(item.notes && String(item.notes).trim());
-      btn.classList.toggle('has-notes', filled);
-      btn.title = filled ? 'Notes' : 'Add notes';
-    };
-    syncBtn();
+  // Turn dense one-line notes into readable lines without inventing content.
+  function prettifyNotesText(text) {
+    const raw = String(text || '').replace(/\r\n/g, '\n').trim();
+    if (!raw) return '';
+    if (/\n/.test(raw)) return raw;
+    const parts = raw
+      .replace(/\s+/g, ' ')
+      .split(/(?<=[.!?])\s+(?=(?:[A-Z0-9("]|https?:\/\/))/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (parts.length <= 1) return raw;
+    return parts.map(p => '• ' + p.replace(/^[•\-\*]\s*/, '')).join('\n');
+  }
 
-    const persist = () => {
-      const next = ta.value;
-      if ((item.notes || '') === next) return;
-      item.notes = next;
-      saveData();
-      syncBtn();
-    };
-
-    const positionPopup = () => {
-      const rect = btn.getBoundingClientRect();
-      const preferAbove = (window.innerHeight - rect.bottom) < 200;
-      popup.style.position = 'fixed';
-      popup.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
-      popup.style.left = 'auto';
-      if (preferAbove) {
-        popup.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-        popup.style.top = 'auto';
-      } else {
-        popup.style.top = (rect.bottom + 4) + 'px';
-        popup.style.bottom = 'auto';
-      }
-    };
-
-    // Resolve row lazily - note wrap is attached to .bml-item after this setup runs
-    const getRow = () => wrap.closest('.bml-item');
-
-    const open = () => {
-      clearTimeout(hideTimer);
-      const alreadyOpen = popup.classList.contains('open');
-      if (!alreadyOpen) ta.value = item.notes || '';
-      wrap.classList.add('open');
-      popup.classList.add('open');
-      getRow()?.classList.add('has-open-note');
-      const root = document.getElementById('bml-root')?.shadowRoot;
-      if (root && popup.parentNode !== root) root.appendChild(popup);
-      positionPopup();
-    };
-
-    const scheduleClose = () => {
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => {
-        const root = document.getElementById('bml-root')?.shadowRoot;
-        const focused = root?.activeElement;
-        if (wrap.contains(focused) || popup.contains(focused)) return;
-        persist();
-        wrap.classList.remove('open');
-        popup.classList.remove('open');
-        getRow()?.classList.remove('has-open-note');
-        if (popup.parentNode) wrap.appendChild(popup);
-      }, 180);
-    };
-
-    wrap.addEventListener('mouseenter', open);
-    wrap.addEventListener('mouseleave', scheduleClose);
-    wrap.addEventListener('focusin', open);
-    wrap.addEventListener('focusout', scheduleClose);
-    popup.addEventListener('mouseenter', open);
-    popup.addEventListener('mouseleave', scheduleClose);
-    popup.addEventListener('focusin', open);
-    popup.addEventListener('focusout', scheduleClose);
-    wrap.addEventListener('click', (e) => e.stopPropagation());
-    popup.addEventListener('click', (e) => e.stopPropagation());
-    ta.addEventListener('keydown', (e) => e.stopPropagation());
-    ta.addEventListener('blur', persist);
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      open();
-      ta.focus();
+  function fillNotesView(viewEl, text) {
+    viewEl.textContent = '';
+    const pretty = prettifyNotesText(text);
+    if (!pretty) {
+      viewEl.classList.add('is-empty');
+      viewEl.textContent = 'No notes yet — click to add some.';
+      return;
+    }
+    viewEl.classList.remove('is-empty');
+    pretty.split('\n').forEach((line) => {
+      const row = el('div', { class: 'bml-note-line' }, line || '\u00a0');
+      viewEl.appendChild(row);
     });
+  }
+
+  function openNotesModal(item) {
+    if (!item) return;
+    const initial = item.notes || '';
+    modalMode = { type: 'notes', itemId: item.id, notesDraft: initial, notesEditing: !String(initial).trim() };
+    const modal = getEl('bml-modal');
+    modal?.classList.add('notes-wide');
+    getEl('bml-modal-title').textContent = (item.name || 'Bookmarklet') + ' · Notes';
+
+    const body = getEl('bml-modal-body');
+    body.innerHTML = '';
+    const field = el('div', { class: 'bml-field', id: 'mf-notes-field' });
+    const label = el('label', { class: 'bml-label' }, 'Notes');
+    const hint = el('div', {
+      class: 'bml-confirm-note',
+      id: 'mf-notes-hint',
+      style: 'margin-top:2px'
+    }, '');
+    field.append(label, hint);
+    body.appendChild(field);
+
+    const renderNotesBody = () => {
+      const host = getEl('mf-notes-field');
+      if (!host) return;
+      host.querySelector('#mf-notes-only')?.remove();
+      host.querySelector('#mf-notes-view')?.remove();
+      const draft = modalMode?.notesDraft ?? '';
+      const editing = !!modalMode?.notesEditing;
+      hint.textContent = editing
+        ? 'Editing · one idea per line reads best · Save to keep changes'
+        : 'Click the note to edit · one idea per line reads best';
+
+      if (editing) {
+        const ta = el('textarea', {
+          class: 'bml-textarea bml-notes-textarea',
+          id: 'mf-notes-only',
+          placeholder: 'One step or idea per line…\n• Opens CourseLink if needed\n• Maps DE01 + OLP\n• Stops for review'
+        }, draft);
+        ta.addEventListener('input', () => {
+          if (modalMode?.type === 'notes') modalMode.notesDraft = ta.value;
+        });
+        host.insertBefore(ta, hint);
+        ta.focus();
+        const len = ta.value.length;
+        try { ta.setSelectionRange(len, len); } catch (_) {}
+        return;
+      }
+
+      const view = el('div', {
+        class: 'bml-notes-view',
+        id: 'mf-notes-view',
+        role: 'button',
+        tabindex: '0',
+        title: 'Click to edit'
+      });
+      fillNotesView(view, draft);
+      const startEdit = () => {
+        if (modalMode?.type !== 'notes') return;
+        // Soft-format blob notes when entering edit so Save can keep the readable version.
+        if (draft.trim() && !/\n/.test(draft)) {
+          modalMode.notesDraft = prettifyNotesText(draft);
+        }
+        modalMode.notesEditing = true;
+        renderNotesBody();
+      };
+      view.addEventListener('click', startEdit);
+      view.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          startEdit();
+        }
+      });
+      host.insertBefore(view, hint);
+    };
+
+    renderNotesBody();
+    getEl('bml-modal-overlay').classList.add('open');
   }
 
   function buildItemEl(item, groupId) {
@@ -601,20 +626,15 @@
     const noteBtn = el('button', {
       class: `bml-note-btn${(item.notes && String(item.notes).trim()) ? ' has-notes' : ''}`,
       type: 'button',
-      title: (item.notes && String(item.notes).trim()) ? 'Notes' : 'Add notes',
-      'aria-label': 'Notes'
-    }, '📝');
-    const notePopup = el('div', { class: 'bml-note-popup' });
-    notePopup.append(
-      el('div', { class: 'bml-note-label' }, 'Notes'),
-      el('textarea', {
-        class: 'bml-note-textarea',
-        placeholder: 'What does this bookmarklet do?'
-      }),
-      el('div', { class: 'bml-note-hint' }, 'Auto-saves · included in export')
-    );
-    noteWrap.append(noteBtn, notePopup);
-    attachNotesPopup(noteWrap, item);
+      title: (item.notes && String(item.notes).trim()) ? 'View notes' : 'Add notes',
+      'aria-label': (item.notes && String(item.notes).trim()) ? 'View notes' : 'Add notes'
+    });
+    noteBtn.innerHTML = NOTE_INFO_ICON;
+    noteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNotesModal(item);
+    });
+    noteWrap.appendChild(noteBtn);
 
     const actions = el('div', { class: 'bml-item-actions' });
     const editBtn = el('button', {
@@ -932,6 +952,7 @@
   function openGroupModal(groupId) {
     modalMode = { type: 'group', groupId };
     const group = groupId ? data.groups.find(g => g.id === groupId) : null;
+    getEl('bml-modal')?.classList.remove('notes-wide');
 
     getEl('bml-modal-title').textContent = group ? 'Edit Group' : 'New Group';
 
@@ -970,6 +991,7 @@
     modalMode = { type: 'item', groupId, itemId };
     const group = data.groups.find(g => g.id === groupId);
     const item  = itemId ? group?.items.find(i => i.id === itemId) : null;
+    getEl('bml-modal')?.classList.remove('notes-wide');
 
     getEl('bml-modal-title').textContent = item ? 'Edit Bookmarklet' : 'New Bookmarklet';
 
@@ -1155,6 +1177,17 @@
       }
     }
 
+    if (modalMode.type === 'notes') {
+      const next = getEl('mf-notes-only')?.value ?? modalMode.notesDraft ?? '';
+      let found = null;
+      for (const g of data.groups) {
+        found = g.items.find(i => i.id === modalMode.itemId);
+        if (found) break;
+      }
+      if (!found) return;
+      if ((found.notes || '') !== next) found.notes = next;
+    }
+
     saveData();
     renderGroups();
     closeModal();
@@ -1163,6 +1196,7 @@
 
   function closeModal() {
     getEl('bml-modal-overlay')?.classList.remove('open');
+    getEl('bml-modal')?.classList.remove('notes-wide');
     modalMode = null;
   }
 

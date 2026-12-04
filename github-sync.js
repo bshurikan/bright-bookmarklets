@@ -196,13 +196,24 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
 
 async function bmlSeedBundledBookmarkletsIfEmpty() {
   const existing = await bmlLoadDataAsync();
-  if (existing?.groups?.length) return { seeded: false };
-
   const url = chrome.runtime.getURL(BML_GITHUB_PATH);
   const res = await fetch(url);
   if (!res.ok) throw new Error('Could not load bundled bookmarklets.json (' + res.status + ')');
   const text = await res.text();
   const payload = bmlParseBookmarkletsJson(text);
+
+  // Always try to seed Global URL Roots when empty (even if bookmarklets already exist).
+  const rootSeed = await bmlSeedUrlConfigIfEmpty(payload.roots, payload.urlGroups);
+
+  if (existing?.groups?.length) {
+    return {
+      seeded: false,
+      seededRoots: !!rootSeed?.seededRoots,
+      seededUrlGroups: !!rootSeed?.seededGroups,
+      groupCount: existing.groups.length
+    };
+  }
+
   const groupCount = (payload.data.groups || []).length;
   const contentHash = bmlGithubHash(text);
 
@@ -222,7 +233,12 @@ async function bmlSeedBundledBookmarkletsIfEmpty() {
     url: BML_GITHUB_RAW_URL
   };
   await bmlApplyBookmarkletsPayload(payload);
-  return { seeded: true, groupCount };
+  return {
+    seeded: true,
+    seededRoots: !!rootSeed?.seededRoots,
+    seededUrlGroups: !!rootSeed?.seededGroups,
+    groupCount
+  };
 }
 
 function bmlEnsureGithubAlarm() {

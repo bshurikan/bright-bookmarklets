@@ -323,24 +323,11 @@
       background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-pill, 8px);
       color: var(--text); font-size: 11px; padding: 3px 6px; outline: none; cursor: pointer;
       font-family: inherit;
-      opacity: 0; pointer-events: none; transition: opacity .15s, border-color .15s;
+      opacity: 1; pointer-events: auto; transition: border-color .15s;
     }
     .bml-hotkey-select:focus { border-color: var(--accent); }
     .bml-hotkey-select.has-slot { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-    .bml-hotkey-chip {
-      position: absolute; right: 0; top: 50%; transform: translateY(-50%);
-      display: inline-flex; align-items: center; justify-content: center;
-      min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill, 8px);
-      background: var(--accent);
-      color: var(--on-accent, #fff); font-size: 10px; font-weight: 700; font-family: ui-monospace, Consolas, monospace;
-      transition: opacity .15s;
-    }
-    .bml-item-row:hover .bml-hotkey-chip,
-    .bml-item-row:focus-within .bml-hotkey-chip,
-    .bml-item-row.has-open-note .bml-hotkey-chip { opacity: 0; pointer-events: none; }
-    .bml-item-row:hover .bml-hotkey-select,
-    .bml-item-row:focus-within .bml-hotkey-select,
-    .bml-item-row.has-open-note .bml-hotkey-select { opacity: 1; pointer-events: auto; }
+    .bml-hotkey-chip { display: none; }
     .hotkey-slots-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px;
     }
@@ -362,54 +349,38 @@
     }
     .hotkey-slot-empty { font-size: 12px; color: var(--text-dim); font-style: italic; }
     .hotkey-slot-hint { font-size: 10px; color: var(--text-ghost); margin-top: 2px; font-family: Consolas, monospace; }
-    .bml-item-del, .bml-item-edit {
+    .bml-item-del, .bml-item-edit, .bml-note-wrap {
       display: flex;
-      opacity: 0; pointer-events: none; transition: opacity .15s, background .15s, color .15s;
+      opacity: 1; pointer-events: auto; transition: background .15s, color .15s;
     }
-    .bml-item-row:hover .bml-item-del,
-    .bml-item-row:focus-within .bml-item-del,
-    .bml-item-row.has-open-note .bml-item-del,
-    .bml-item-row:hover .bml-item-edit,
-    .bml-item-row:focus-within .bml-item-edit,
-    .bml-item-row.has-open-note .bml-item-edit { opacity: 1; pointer-events: auto; }
     .bml-note-wrap {
       position: relative; flex-shrink: 0; width: 24px; height: 24px;
-      opacity: 0; pointer-events: none; transition: opacity .15s;
     }
-    .bml-item-row:hover .bml-note-wrap,
-    .bml-item-row:focus-within .bml-note-wrap,
-    .bml-item-row.has-open-note .bml-note-wrap,
-    .bml-note-wrap.open,
-    .bml-note-wrap:has(.has-notes) { opacity: 1; pointer-events: auto; }
     .bml-note-btn {
       width: 24px; height: 24px; background: none; border: none; border-radius: 8px;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 13px; line-height: 1; padding: 0; opacity: .55;
+      padding: 0; opacity: .55;
       color: var(--text-muted); transition: opacity .15s, background .15s, color .15s;
     }
-    .bml-note-btn:hover, .bml-note-wrap.open .bml-note-btn {
+    .bml-note-btn:hover {
       opacity: 1; background: var(--accent-soft, var(--hover)); color: var(--accent-bright, var(--accent));
     }
     .bml-note-btn.has-notes { opacity: .95; color: var(--accent); }
-    .bml-note-popup {
-      display: none; position: absolute; right: 0; top: calc(100% + 4px); width: 280px;
-      background: var(--note-bg, var(--panel)); border: 1px solid var(--border); border-radius: var(--radius-card, 10px);
-      box-shadow: var(--shadow, 0 10px 28px rgba(0,0,0,.35)); padding: 10px; z-index: 40;
+    .bml-note-btn svg { width: 14px; height: 14px; display: block; pointer-events: none; }
+    .bml-notes-view, .bml-notes-textarea {
+      width: 100%; min-height: min(45vh, 320px); max-height: 65vh; box-sizing: border-box;
+      background: var(--raised); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-size: 15px; line-height: 1.65; padding: 14px 16px;
+      outline: none; font-family: inherit; white-space: pre-wrap; word-break: break-word;
     }
-    .bml-note-popup.open { display: block; }
-    .bml-note-label {
-      color: var(--text-label); font-size: 10px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px;
-    }
-    .bml-note-textarea {
-      width: 100%; min-height: 80px; max-height: 180px; resize: vertical;
-      background: var(--raised); border: 1px solid var(--border); border-radius: 6px;
-      color: var(--text); font-size: 12px; line-height: 1.4; padding: 8px 9px;
-      outline: none; font-family: inherit;
-    }
-    .bml-note-textarea:focus { border-color: var(--accent); }
-    .bml-note-textarea::placeholder { color: var(--text-ghost); }
-    .bml-note-hint { color: var(--text-ghost); font-size: 10px; margin-top: 5px; }
+    .bml-notes-view { overflow: auto; cursor: text; }
+    .bml-notes-view:hover { border-color: var(--accent-border, var(--accent)); }
+    .bml-notes-view.is-empty { color: var(--text-ghost); font-style: italic; }
+    .bml-notes-view .bml-note-line + .bml-note-line { margin-top: .55em; }
+    .bml-notes-textarea { resize: vertical; }
+    .bml-notes-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring, transparent); }
+    .bml-notes-hint { color: var(--text-ghost); font-size: 12px; margin-top: 6px; }
+    .bml-edit-modal.notes-wide { width: min(560px, 94vw); }
     .bml-items-empty { padding: 8px 0; color: var(--text-dim); font-size: 11px; font-style: italic; }
 
     .cancel-btn {

@@ -279,7 +279,6 @@ function saveUrlGroups() {
    ══════════════════════════════════════════════════ */
 
 function renderBmlGroups() {
-  document.querySelectorAll('body > .bml-note-popup').forEach(el => el.remove());
   const container = document.getElementById('bml-groups-container');
   const empty = document.getElementById('bml-groups-empty');
   container.querySelectorAll('.bml-group-card').forEach(el => el.remove());
@@ -300,6 +299,7 @@ function closeBmlItemModal() {
   const overlay = document.getElementById('bml-edit-overlay');
   overlay?.classList.remove('open');
   overlay?.setAttribute('aria-hidden', 'true');
+  document.querySelector('.bml-edit-modal')?.classList.remove('notes-wide');
   bmlEditMode = null;
 }
 
@@ -308,6 +308,7 @@ function openBmlItemModal(groupId, itemId) {
   if (!group) return;
   const item = itemId ? group.items.find(i => i.id === itemId) : null;
   bmlEditMode = { groupId, itemId: itemId || null };
+  document.querySelector('.bml-edit-modal')?.classList.remove('notes-wide');
 
   document.getElementById('bml-edit-title').textContent = item ? 'Edit Bookmarklet' : 'New Bookmarklet';
   const body = document.getElementById('bml-edit-body');
@@ -455,6 +456,24 @@ function openBmlItemModal(groupId, itemId) {
 
 function saveBmlItemModal() {
   if (!bmlEditMode || !bmlData) return;
+
+  if (bmlEditMode.type === 'notes') {
+    let found = null;
+    for (const g of bmlData.groups) {
+      found = g.items.find(i => i.id === bmlEditMode.itemId);
+      if (found) break;
+    }
+    if (!found) return;
+    const next = document.getElementById('opt-notes-only')?.value ?? bmlEditMode.notesDraft ?? '';
+    if ((found.notes || '') !== next) found.notes = next;
+    saveBmlData();
+    renderBmlGroups();
+    broadcastRootsUpdate();
+    closeBmlItemModal();
+    toast('✓ Notes saved', 'ok');
+    return;
+  }
+
   const group = bmlData.groups.find(g => g.id === bmlEditMode.groupId);
   if (!group) return;
 
@@ -499,83 +518,109 @@ function saveBmlItemModal() {
   closeBmlItemModal();
 }
 
-function attachNotesPopup(wrap, item) {
-  const btn = wrap.querySelector('.bml-note-btn');
-  const popup = wrap.querySelector('.bml-note-popup');
-  const ta = wrap.querySelector('.bml-note-textarea');
-  if (!btn || !popup || !ta) return;
+const NOTE_INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8" r="1.15" fill="currentColor"/></svg>';
 
-  let hideTimer = null;
-  const syncBtn = () => {
-    const filled = !!(item.notes && String(item.notes).trim());
-    btn.classList.toggle('has-notes', filled);
-    btn.title = filled ? 'Notes' : 'Add notes';
+function prettifyNotesText(text) {
+  const raw = String(text || '').replace(/\r\n/g, '\n').trim();
+  if (!raw) return '';
+  if (/\n/.test(raw)) return raw;
+  const parts = raw
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?])\s+(?=(?:[A-Z0-9("]|https?:\/\/))/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return raw;
+  return parts.map(p => '• ' + p.replace(/^[•\-\*]\s*/, '')).join('\n');
+}
+
+function openOptionsNotesModal(item) {
+  if (!item) return;
+  const initial = item.notes || '';
+  bmlEditMode = {
+    type: 'notes',
+    itemId: item.id,
+    notesDraft: initial,
+    notesEditing: !String(initial).trim()
   };
-  syncBtn();
 
-  const persist = () => {
-    const next = ta.value;
-    if ((item.notes || '') === next) return;
-    item.notes = next;
-    saveBmlData();
-    broadcastRootsUpdate();
-    syncBtn();
-  };
+  document.querySelector('.bml-edit-modal')?.classList.add('notes-wide');
+  document.getElementById('bml-edit-title').textContent = (item.name || 'Bookmarklet') + ' · Notes';
+  const body = document.getElementById('bml-edit-body');
+  body.innerHTML = '';
 
-  const positionPopup = () => {
-    const rect = btn.getBoundingClientRect();
-    const preferAbove = (window.innerHeight - rect.bottom) < 220;
-    popup.style.position = 'fixed';
-    popup.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
-    popup.style.left = 'auto';
-    if (preferAbove) {
-      popup.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-      popup.style.top = 'auto';
-    } else {
-      popup.style.top = (rect.bottom + 4) + 'px';
-      popup.style.bottom = 'auto';
+  const field = document.createElement('div');
+  field.className = 'bml-edit-field';
+  field.id = 'opt-notes-field';
+  const label = document.createElement('label');
+  label.className = 'bml-edit-label';
+  label.textContent = 'Notes';
+  const hint = document.createElement('div');
+  hint.className = 'bml-notes-hint';
+  hint.id = 'opt-notes-hint';
+  field.append(label, hint);
+  body.appendChild(field);
+
+  const renderNotesBody = () => {
+    const host = document.getElementById('opt-notes-field');
+    if (!host) return;
+    host.querySelector('#opt-notes-only')?.remove();
+    host.querySelector('#opt-notes-view')?.remove();
+    const draft = bmlEditMode?.notesDraft ?? '';
+    const editing = !!bmlEditMode?.notesEditing;
+    hint.textContent = editing
+      ? 'Editing · one idea per line reads best · Save to keep changes'
+      : 'Click the note to edit · one idea per line reads best';
+
+    if (editing) {
+      const ta = document.createElement('textarea');
+      ta.className = 'bml-notes-textarea';
+      ta.id = 'opt-notes-only';
+      ta.placeholder = 'One step or idea per line…';
+      ta.value = draft;
+      ta.addEventListener('input', () => {
+        if (bmlEditMode?.type === 'notes') bmlEditMode.notesDraft = ta.value;
+      });
+      host.insertBefore(ta, hint);
+      ta.focus();
+      const len = ta.value.length;
+      try { ta.setSelectionRange(len, len); } catch (_) {}
+      return;
     }
+
+    const view = document.createElement('div');
+    view.className = 'bml-notes-view';
+    view.id = 'opt-notes-view';
+    view.tabIndex = 0;
+    view.title = 'Click to edit';
+    const pretty = prettifyNotesText(draft);
+    if (!pretty) {
+      view.classList.add('is-empty');
+      view.textContent = 'No notes yet — click to add some.';
+    } else {
+      pretty.split('\n').forEach((line) => {
+        const row = document.createElement('div');
+        row.className = 'bml-note-line';
+        row.textContent = line || '\u00a0';
+        view.appendChild(row);
+      });
+    }
+    const startEdit = () => {
+      if (bmlEditMode?.type !== 'notes') return;
+      if (draft.trim() && !/\n/.test(draft)) bmlEditMode.notesDraft = prettifyNotesText(draft);
+      bmlEditMode.notesEditing = true;
+      renderNotesBody();
+    };
+    view.addEventListener('click', startEdit);
+    view.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startEdit(); }
+    });
+    host.insertBefore(view, hint);
   };
 
-  const row = wrap.closest('.bml-item-row');
-
-  const open = () => {
-    clearTimeout(hideTimer);
-    const alreadyOpen = popup.classList.contains('open');
-    if (!alreadyOpen) ta.value = item.notes || '';
-    wrap.classList.add('open');
-    popup.classList.add('open');
-    row?.classList.add('has-open-note');
-    if (popup.parentNode !== document.body) document.body.appendChild(popup);
-    positionPopup();
-  };
-
-  const scheduleClose = () => {
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => {
-      if (wrap.contains(document.activeElement) || popup.contains(document.activeElement)) return;
-      persist();
-      wrap.classList.remove('open');
-      popup.classList.remove('open');
-      row?.classList.remove('has-open-note');
-      if (popup.parentNode) wrap.appendChild(popup);
-    }, 180);
-  };
-
-  wrap.addEventListener('mouseenter', open);
-  wrap.addEventListener('mouseleave', scheduleClose);
-  wrap.addEventListener('focusin', open);
-  wrap.addEventListener('focusout', scheduleClose);
-  popup.addEventListener('mouseenter', open);
-  popup.addEventListener('mouseleave', scheduleClose);
-  popup.addEventListener('focusin', open);
-  popup.addEventListener('focusout', scheduleClose);
-  ta.addEventListener('blur', persist);
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    open();
-    ta.focus();
-  });
+  renderNotesBody();
+  const overlay = document.getElementById('bml-edit-overlay');
+  overlay?.classList.add('open');
+  overlay?.setAttribute('aria-hidden', 'false');
 }
 
 function renderHotkeySlots() {
@@ -727,18 +772,16 @@ function buildBmlGroupCard(group) {
             </select>
           </div>
           <div class="bml-note-wrap">
-            <button class="bml-note-btn${hasNotes ? ' has-notes' : ''}" type="button" title="${hasNotes ? 'Notes' : 'Add notes'}" aria-label="Notes">📝</button>
-            <div class="bml-note-popup">
-              <div class="bml-note-label">Notes</div>
-              <textarea class="bml-note-textarea" placeholder="What does this bookmarklet do?"></textarea>
-              <div class="bml-note-hint">Auto-saves · included in export</div>
-            </div>
+            <button class="bml-note-btn${hasNotes ? ' has-notes' : ''}" type="button" title="${hasNotes ? 'View notes' : 'Add notes'}" aria-label="${hasNotes ? 'View notes' : 'Add notes'}">${NOTE_INFO_ICON}</button>
           </div>
           <button class="icon-btn bml-item-edit" title="Edit">✏️</button>
           <button class="icon-btn danger bml-item-del" title="Delete">🗑</button>
         </div>
       `;
-      attachNotesPopup(row.querySelector('.bml-note-wrap'), item);
+      row.querySelector('.bml-note-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openOptionsNotesModal(item);
+      });
       row.querySelector('.bml-hotkey-select').addEventListener('change', (e) => {
         e.stopPropagation();
         const val = e.target.value;
