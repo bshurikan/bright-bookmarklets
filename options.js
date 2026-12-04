@@ -1375,39 +1375,66 @@ function bmlConfirmDialog({ title, bodyHtml, okLabel = 'OK', cancelLabel = 'Canc
   });
 }
 
-document.getElementById('github-update-bml-btn').addEventListener('click', async () => {
-  const hasLocal = !!(bmlData && bmlData.groups && bmlData.groups.length);
-  if (hasLocal) {
-    const ok = await bmlConfirmDialog({
-      title: 'Update from GitHub',
-      okLabel: 'Update from GitHub',
-      cancelLabel: 'Keep current',
-      bodyHtml:
-        '<p>Replace your bookmarklet library with the latest <code>bookmarklets.json</code> from GitHub?</p>' +
-        '<p class="bml-confirm-note">URL-group links are preserved. Local edits to scripts will be overwritten.</p>'
-    });
-    if (!ok) return;
-  }
-
+document.getElementById('github-update-bml-btn').addEventListener('click', () => {
   const btn = document.getElementById('github-update-bml-btn');
+  const checkBtn = document.getElementById('github-check-bml-btn');
   btn.disabled = true;
-  toast('Updating from GitHub…', '');
-  chrome.runtime.sendMessage({ type: 'BML_GITHUB_UPDATE', force: true }, res => {
-    btn.disabled = false;
+  if (checkBtn) checkBtn.disabled = true;
+  toast('Checking GitHub…', '');
+  chrome.runtime.sendMessage({ type: 'BML_GITHUB_CHECK', force: true }, async res => {
     if (chrome.runtime.lastError || !res?.ok) {
-      toast(res?.error || chrome.runtime.lastError?.message || 'GitHub update failed', 'err');
+      btn.disabled = false;
+      if (checkBtn) checkBtn.disabled = false;
+      toast(res?.error || chrome.runtime.lastError?.message || 'Check failed', 'err');
       requestGithubStatus();
       return;
     }
     refreshGithubStatusUi(res.meta);
-    if (res.unchanged && !res.applied) {
+    if (!res.updateAvailable) {
+      btn.disabled = false;
+      if (checkBtn) checkBtn.disabled = false;
       toast('Already up to date with GitHub', 'ok');
       return;
     }
-    reloadBmlFromStorage(
-      '✓ Updated from GitHub (' + (res.groupCount || 0) + ' group' + ((res.groupCount === 1) ? '' : 's') + ')',
-      'ok'
-    );
+
+    const hasLocal = !!(bmlData && bmlData.groups && bmlData.groups.length);
+    if (hasLocal) {
+      const ok = await bmlConfirmDialog({
+        title: 'Update from GitHub',
+        okLabel: 'Update from GitHub',
+        cancelLabel: 'Keep current',
+        bodyHtml:
+          '<p>Replace your bookmarklet library with the latest <code>bookmarklets.json</code> from GitHub?</p>' +
+          '<p class="bml-confirm-note">URL-group links are preserved. Local edits to scripts will be overwritten.</p>'
+      });
+      if (!ok) {
+        btn.disabled = false;
+        if (checkBtn) checkBtn.disabled = false;
+        return;
+      }
+    }
+
+    btn.disabled = true;
+    if (checkBtn) checkBtn.disabled = true;
+    toast('Updating from GitHub…', '');
+    chrome.runtime.sendMessage({ type: 'BML_GITHUB_UPDATE', force: true }, applyRes => {
+      btn.disabled = false;
+      if (checkBtn) checkBtn.disabled = false;
+      if (chrome.runtime.lastError || !applyRes?.ok) {
+        toast(applyRes?.error || chrome.runtime.lastError?.message || 'GitHub update failed', 'err');
+        requestGithubStatus();
+        return;
+      }
+      refreshGithubStatusUi(applyRes.meta);
+      if (applyRes.unchanged && !applyRes.applied) {
+        toast('Already up to date with GitHub', 'ok');
+        return;
+      }
+      reloadBmlFromStorage(
+        '✓ Updated from GitHub (' + (applyRes.groupCount || 0) + ' group' + ((applyRes.groupCount === 1) ? '' : 's') + ')',
+        'ok'
+      );
+    });
   });
 });
 
