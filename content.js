@@ -206,7 +206,7 @@
 #bml-panel .bml-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bml-header,#bml-search-wrap,#bml-groups,#bml-footer,#bml-toast{position:relative;z-index:1}
 #bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;flex-shrink:0;background:transparent}
-#bml-logo{width:28px;height:28px;border-radius:var(--radius-sm);object-fit:cover;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
+#bml-logo{width:28px;height:28px;border-radius:0;object-fit:contain;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
 #bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;color:var(--title-color,var(--heading));background:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
 #bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
 #bml-add-group-btn:hover,#bml-settings-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
