@@ -3,7 +3,7 @@
 
   "manifest_version": 3,
   "name": "Bright Bookmarklets",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Aurora-styled sidebar for Brightspace bookmarklets: navigate paths, inject queries, run JS, URL find & replace. Hotkeys 1-9. Scripts can navigate then continue. Only on roots you pick.",
   "permissions": [
     "storage",
