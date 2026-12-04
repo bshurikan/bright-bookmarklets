@@ -1,0 +1,48 @@
+name: Validate bookmarklets JSON
+
+# Minute guards: only start when the library or its checks change (paths), cancel
+# superseded runs (concurrency), and finish fast (1 job, 3 minute cap, depth 1
+# checkout, no dependency cache because there are no dependencies).
+on:
+  push:
+    branches: [main]
+    paths:
+      - bookmarklets.json
+      - scripts/validate-bookmarklets.mjs
+      - tests/**
+      - .github/workflows/validate-bookmarklets.yml
+  pull_request:
+    paths:
+      - bookmarklets.json
+      - scripts/validate-bookmarklets.mjs
+      - tests/**
+      - .github/workflows/validate-bookmarklets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-bookmarklets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate bookmarklets.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Use the latest stable Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: latest
+          package-manager-cache: false
+      - name: Check the shipped library
+        run: node scripts/validate-bookmarklets.mjs bookmarklets.json
+      - name: Run the validator tests
+        run: node --test tests/*.test.mjs
