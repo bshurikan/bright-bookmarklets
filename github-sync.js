@@ -14,7 +14,7 @@ const BML_GITHUB_ALARM = 'bml_github_check';
 const BML_GITHUB_CHECK_PERIOD_MINUTES = 60 * 24; // daily
 
 function bmlGithubHash(text) {
-  // FNV-1a 32-bit — enough to detect remote content changes without crypto.
+  // FNV-1a 32-bit - enough to detect remote content changes without crypto.
   let h = 0x811c9dc5;
   const s = String(text || '');
   for (let i = 0; i < s.length; i++) {
@@ -22,6 +22,41 @@ function bmlGithubHash(text) {
     h = Math.imul(h, 0x01000193);
   }
   return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+}
+
+/** Stable fingerprint of installed library (ignores JSON formatting / urlGroupIds / collapsed). */
+function bmlLibraryFingerprint(data, hotkeys) {
+  const groups = Array.isArray(data?.groups) ? data.groups : [];
+  const normGroups = groups.map(g => ({
+    id: g.id || '',
+    name: g.name || '',
+    emoji: g.emoji || '',
+    items: (Array.isArray(g.items) ? g.items : []).map(it => ({
+      id: it.id || '',
+      name: it.name || '',
+      type: it.type || '',
+      emoji: it.emoji || '',
+      bg: it.bg || '',
+      notes: it.notes || '',
+      code: (it.config && it.config.code) || ''
+    }))
+  }));
+  const hk = hotkeys && typeof hotkeys === 'object' ? hotkeys : {};
+  const normHotkeys = {};
+  Object.keys(hk).sort().forEach(k => { normHotkeys[k] = hk[k]; });
+  return bmlGithubHash(JSON.stringify({ groups: normGroups, hotkeys: normHotkeys }));
+}
+
+async function bmlLocalLibraryFingerprint() {
+  const data = await bmlLoadDataAsync();
+  const hotkeys = await new Promise(resolve => {
+    if (typeof bmlLoadHotkeys === 'function') {
+      bmlLoadHotkeys(map => resolve(map || {}));
+    } else {
+      resolve({});
+    }
+  });
+  return bmlLibraryFingerprint(data, hotkeys);
 }
 
 function bmlGetGithubMeta() {
@@ -118,33 +153,46 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
     throw err;
   }
 
+  // Compare GitHub library to what is currently installed - not only the last
+  // GitHub-applied hash. Refreshing an older linked file must surface an update.
+  const localFingerprint = await bmlLocalLibraryFingerprint();
+
   if (remote.unchanged) {
+    const remoteFingerprint = prevMeta.libraryFingerprint || null;
+    const sameAsLocal = !!(remoteFingerprint && remoteFingerprint === localFingerprint);
     const meta = {
       ...prevMeta,
       etag: remote.etag || prevMeta.etag || null,
       lastCheckedAt: checkedAt,
       lastError: null,
-      updateAvailable: false,
+      updateAvailable: !sameAsLocal && !!remoteFingerprint,
       source: 'github',
       url: BML_GITHUB_RAW_URL
     };
     await bmlSetGithubMeta(meta);
-    return { ok: true, unchanged: true, applied: false, meta };
+    return {
+      ok: true,
+      unchanged: sameAsLocal,
+      applied: false,
+      updateAvailable: !!meta.updateAvailable,
+      meta
+    };
   }
 
   const contentHash = bmlGithubHash(remote.text);
   const payload = bmlParseBookmarkletsJson(remote.text);
   const groupCount = (payload.data.groups || []).length;
-  // `force` only bypasses HTTP etag caching for a fresh download - it must not
-  // skip the content-hash compare, or Check always reports "update available".
-  const sameAsApplied = !!(prevMeta.contentHash && prevMeta.contentHash === contentHash);
+  const remoteFingerprint = bmlLibraryFingerprint(payload.data, payload.hotkeys);
+  const sameAsLocal = remoteFingerprint === localFingerprint;
 
   if (!apply) {
-    const updateAvailable = !sameAsApplied;
+    const updateAvailable = !sameAsLocal;
     const meta = {
       ...prevMeta,
       etag: remote.etag || prevMeta.etag || null,
+      contentHash,
       remoteHash: contentHash,
+      libraryFingerprint: remoteFingerprint,
       lastCheckedAt: checkedAt,
       lastError: null,
       updateAvailable,
@@ -153,15 +201,16 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
       url: BML_GITHUB_RAW_URL
     };
     await bmlSetGithubMeta(meta);
-    return { ok: true, unchanged: sameAsApplied, applied: false, updateAvailable, meta, groupCount };
+    return { ok: true, unchanged: sameAsLocal, applied: false, updateAvailable, meta, groupCount };
   }
 
-  if (sameAsApplied) {
+  if (sameAsLocal) {
     const meta = {
       ...prevMeta,
       etag: remote.etag || prevMeta.etag || null,
       contentHash,
       remoteHash: contentHash,
+      libraryFingerprint: remoteFingerprint,
       lastCheckedAt: checkedAt,
       lastError: null,
       updateAvailable: false,
@@ -180,6 +229,7 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
     etag: remote.etag || null,
     contentHash,
     remoteHash: contentHash,
+    libraryFingerprint: remoteFingerprint,
     lastCheckedAt: checkedAt,
     lastAppliedAt: appliedAt,
     lastError: null,
@@ -221,6 +271,7 @@ async function bmlSeedBundledBookmarkletsIfEmpty() {
 
   const groupCount = (payload.data.groups || []).length;
   const contentHash = bmlGithubHash(text);
+  const libraryFingerprint = bmlLibraryFingerprint(payload.data, payload.hotkeys);
 
   payload.fileName = 'bookmarklets.json (bundled)';
   payload.resultMessage = 'Loaded shipped bookmarklets';
@@ -228,6 +279,7 @@ async function bmlSeedBundledBookmarkletsIfEmpty() {
   payload.githubMeta = {
     contentHash,
     remoteHash: contentHash,
+    libraryFingerprint,
     lastAppliedAt: Date.now(),
     lastCheckedAt: Date.now(),
     lastError: null,

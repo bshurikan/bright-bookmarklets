@@ -185,14 +185,14 @@
   /* ─── Inlined sidebar styles (avoids shadow-root link timing issues) ── */
   const SIDEBAR_CSS = `
 *{box-sizing:border-box;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
-:host{all:initial}
+:host{all:initial;color:#e8eef8;-webkit-text-fill-color:currentColor;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;font-size:13px;font-weight:400;font-style:normal;line-height:1.35;letter-spacing:normal;text-transform:none;text-shadow:none;font-variant:normal}
 #bml-sidebar{position:fixed;top:0;right:0;width:0;height:100vh;z-index:2147483647;display:flex;flex-direction:row;pointer-events:none}
 #bml-tab{position:fixed;top:50%;right:0;transform:translateY(-50%);width:22px;height:72px;background:var(--tab-bg);border-radius:var(--radius-sm) 0 0 var(--radius-sm);cursor:pointer;pointer-events:all;z-index:2147483647;display:flex;align-items:center;justify-content:center;box-shadow:var(--tab-glow,-2px 0 12px rgba(0,0,0,.3));transition:right .3s cubic-bezier(.4,0,.2,1),width .2s,background .2s,box-shadow .2s;border:1px solid var(--border-strong);border-right:none}
 #bml-tab:hover{width:26px;background:var(--hover);box-shadow:var(--tab-glow-hover,var(--tab-glow))}
 #bml-tab-arrow{color:var(--accent);font-size:11px;line-height:1;transition:transform .3s cubic-bezier(.4,0,.2,1);user-select:none}
 #bml-sidebar.open #bml-tab-arrow{transform:rotate(180deg)}
 #bml-sidebar.open #bml-tab{right:320px}
-#bml-panel{position:fixed;top:0;right:-320px;width:320px;height:100vh;background:var(--panel-bg,var(--panel));border-left:1px solid var(--border);box-shadow:-8px 0 32px rgba(0,0,0,.5);display:flex;flex-direction:column;pointer-events:all;transition:right .3s cubic-bezier(.4,0,.2,1);z-index:2147483646;overflow:hidden;backdrop-filter:blur(var(--chrome-blur,0px));color:var(--text)}
+#bml-panel{position:fixed;top:0;right:-320px;width:320px;height:100vh;background:var(--panel-bg,var(--panel));border-left:1px solid var(--border);box-shadow:-8px 0 32px rgba(0,0,0,.5);display:flex;flex-direction:column;pointer-events:all;transition:right .3s cubic-bezier(.4,0,.2,1);z-index:2147483646;overflow:hidden;backdrop-filter:blur(var(--chrome-blur,0px));color:var(--text,#e8eef8);-webkit-text-fill-color:currentColor;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;font-size:13px;font-weight:400;line-height:1.35;letter-spacing:normal;text-transform:none;text-shadow:none}
 #bml-sidebar.open #bml-panel{right:0}
 #bml-panel>.bml-sky{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 18%,rgba(0,0,0,.55) 42%,rgba(0,0,0,.18) 68%,transparent 92%);
@@ -207,15 +207,20 @@
 #bml-header,#bml-search-wrap,#bml-groups,#bml-footer,#bml-toast{position:relative;z-index:1}
 #bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;flex-shrink:0;background:transparent}
 #bml-logo{width:28px;height:28px;border-radius:0;object-fit:contain;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
-#bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;color:var(--title-color,var(--heading));background:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
-#bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
+#bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;min-width:0;line-height:1.2;color:var(--title-color,var(--heading,#eef2f8));-webkit-text-fill-color:var(--title-fill,var(--title-color,var(--heading,#eef2f8)));background-color:transparent;background-image:var(--title-bg,none);background-repeat:no-repeat;-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box);text-shadow:none;filter:none;-webkit-text-stroke:0 transparent}
+/* CR host breaks Aurora gradient-clip titles - force solid white there only */
+:host([data-bml-host="cr"]) #bml-title{color:#ffffff;-webkit-text-fill-color:#ffffff;background:none;background-image:none;-webkit-background-clip:border-box;background-clip:border-box}
+#bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));-webkit-text-fill-color:currentColor;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
 #bml-add-group-btn:hover,#bml-settings-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
 #bml-settings-btn{font-size:14px}
 #bml-settings-btn.update{color:var(--accent-bright,var(--accent));border-color:var(--accent-border,var(--accent));box-shadow:var(--accent-glow,none)}
 #bml-search-wrap{padding:10px 12px 0;flex-shrink:0}
-#bml-search{width:100%;background:var(--input);border:1px solid var(--border);border-radius:var(--radius-pill);color:var(--text);font-size:12px;padding:8px 12px 8px 30px;outline:none;transition:border-color .2s,box-shadow .2s;background-repeat:no-repeat;background-position:10px center}
+#bml-search-field{position:relative;display:block}
+#bml-search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;margin:0;padding:0;border:0;background:transparent;color:var(--on-sky-desc,var(--text-ghost,#8b97b0));-webkit-text-fill-color:currentColor;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:1}
+#bml-search-icon svg{width:14px;height:14px;display:block;stroke:currentColor;fill:none;flex-shrink:0}
+#bml-search{display:block;width:100%;box-sizing:border-box;appearance:none;-webkit-appearance:none;background:var(--input,#151c30);background-image:none;border:1px solid var(--border);border-radius:var(--radius-pill);color:var(--text,#e8eef8);-webkit-text-fill-color:var(--text,#e8eef8);font:12px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;padding:8px 12px 8px 34px;margin:0;outline:none;transition:border-color .2s,box-shadow .2s;box-shadow:none}
 #bml-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring,transparent)}
-#bml-search::placeholder{color:var(--on-sky-desc,var(--text-ghost))}
+#bml-search::placeholder{color:var(--on-sky-desc,var(--text-ghost));-webkit-text-fill-color:var(--on-sky-desc,var(--text-ghost));opacity:1}
 #bml-groups{flex:1;overflow-y:auto;padding:10px 0 80px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
 #bml-groups::-webkit-scrollbar{width:6px}
 #bml-groups::-webkit-scrollbar-thumb{background:var(--accent);border-radius:var(--radius-pill)}
@@ -225,7 +230,7 @@
 .bml-group-chevron{color:var(--on-sky-desc,var(--text-ghost));font-size:10px;transition:transform .2s;flex-shrink:0}
 .bml-group.collapsed .bml-group-chevron{transform:rotate(-90deg)}
 .bml-group-emoji{font-size:14px;flex-shrink:0}
-.bml-group-name{color:var(--on-sky-title,var(--text-secondary));font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;flex:1;min-width:0}
+.bml-group-name{color:var(--on-sky-title,var(--text-secondary));-webkit-text-fill-color:var(--on-sky-title,var(--text-secondary));font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;flex:1;min-width:0}
 .bml-group-count{color:var(--accent-bright,var(--accent));font-size:10px;background:var(--accent-soft,var(--input));border:1px solid var(--accent-border,transparent);padding:1px 6px;border-radius:var(--radius-pill)}
 .bml-group-actions{display:flex;gap:3px;flex-shrink:0;min-width:46px;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .15s}
 .bml-group-header:hover .bml-group-actions,.bml-group-header:focus-within .bml-group-actions{opacity:1;pointer-events:auto}
@@ -245,8 +250,8 @@
 .bml-item-icon.type-switchroot{background:var(--type-switchroot)}
 .bml-item-info{flex:1;min-width:0;padding-right:0}
 .bml-item:hover .bml-item-info,.bml-item:focus-within .bml-item-info{padding-right:72px}
-.bml-item-name{color:var(--heading);font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bml-item-desc{color:var(--on-sky-desc,var(--text-muted));font-size:10px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.bml-item-name{color:var(--heading,#e8eef8);-webkit-text-fill-color:var(--heading,#e8eef8);font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bml-item-desc{color:var(--on-sky-desc,var(--text-muted));-webkit-text-fill-color:var(--on-sky-desc,var(--text-muted));font-size:10px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .bml-hotkey-badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;margin-left:6px;border-radius:var(--radius-pill);background:var(--accent);color:var(--on-accent,#fff);font-size:9px;font-weight:700;font-family:ui-monospace,Consolas,monospace;vertical-align:middle;flex-shrink:0}
 .bml-item-trail{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:flex-end;gap:2px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}
 .bml-item:hover .bml-item-trail,.bml-item:focus-within .bml-item-trail{opacity:1;pointer-events:auto}
@@ -267,8 +272,14 @@
 .bml-item-actions{display:flex;gap:2px;flex-shrink:0}
 .bml-add-item-btn{width:100%;background:none;border:1px dashed var(--border);color:var(--text-ghost);font-size:11px;padding:8px;border-radius:var(--radius-pill);cursor:pointer;margin-top:6px;transition:border-color .15s,color .15s,background .15s;display:flex;align-items:center;justify-content:center;gap:4px}
 .bml-add-item-btn:hover{border-color:var(--accent-border,var(--accent));color:var(--accent-bright,var(--accent));background:var(--accent-softer,transparent)}
-#bml-toast{position:fixed;bottom:60px;right:16px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:12px;padding:10px 14px;border-radius:var(--radius-card);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2147483647;max-width:280px;box-shadow:var(--shadow)}
+#bml-toast{position:fixed;bottom:60px;right:16px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:12px;padding:10px 12px;border-radius:var(--radius-card);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2147483647;max-width:300px;box-shadow:var(--shadow);display:flex;gap:8px;align-items:flex-start}
 #bml-toast.show{opacity:1;transform:translateY(0)}
+#bml-toast.sticky{pointer-events:auto}
+#bml-toast .bml-toast-msg{flex:1;min-width:0;line-height:1.35;white-space:pre-line}
+#bml-toast .bml-toast-msg-stack{display:flex;flex-direction:column;gap:4px;white-space:normal}
+#bml-toast .bml-toast-cloud{display:inline-block;font-size:14px;line-height:1;margin:0 .32em;vertical-align:-0.08em}
+#bml-toast .bml-toast-close{flex:0 0 auto;margin:-2px -4px 0 0;padding:0 4px;border:none;background:transparent;color:inherit;opacity:.55;cursor:pointer;font:700 16px/1 Segoe UI,system-ui,sans-serif}
+#bml-toast .bml-toast-close:hover{opacity:1}
 #bml-toast.success{border-color:var(--accent-border,var(--success-bg));color:var(--success-text)}
 #bml-toast.error{border-color:var(--danger-border);color:var(--error-text)}
 #bml-footer{position:absolute;bottom:0;left:0;right:0;padding:10px 12px;border-top:1px solid var(--border-subtle);background:var(--footer-bg,var(--panel));display:flex;gap:6px;align-items:stretch;backdrop-filter:blur(var(--chrome-blur,0px))}
@@ -314,7 +325,8 @@
 #bml-confirm-modal{background:var(--modal-bg,var(--panel));border:1px solid var(--border);border-radius:var(--radius);width:min(400px,100%);box-shadow:var(--shadow);transform:translateY(10px) scale(.98);transition:transform .2s;overflow:hidden}
 #bml-confirm-overlay.open #bml-confirm-modal{transform:translateY(0) scale(1)}
 .bml-confirm-header{padding:16px 18px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bml-confirm-title{font-size:15px;font-weight:700;letter-spacing:-0.02em;color:var(--title-color,var(--heading));background:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
+.bml-confirm-title{font-size:15px;font-weight:700;letter-spacing:-0.02em;color:var(--title-color,var(--heading,#eef2f8));-webkit-text-fill-color:var(--title-fill,var(--title-color,var(--heading,#eef2f8)));background-color:transparent;background-image:var(--title-bg,none);-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box);text-shadow:none;filter:none;-webkit-text-stroke:0 transparent}
+:host([data-bml-host="cr"]) .bml-confirm-title{color:#ffffff;-webkit-text-fill-color:#ffffff;background:none;background-image:none;-webkit-background-clip:border-box;background-clip:border-box}
 .bml-confirm-body{padding:16px 18px;color:var(--text-2,var(--text));font-size:13px;line-height:1.55}
 .bml-confirm-body p+p{margin-top:10px}
 .bml-confirm-note{color:var(--on-sky-desc,var(--text-muted));font-size:12px}
@@ -323,6 +335,8 @@
 
   function buildSidebar() {
     const root = el('div', { id: 'bml-root' });
+    const hostKey = hostStyleKey();
+    if (hostKey) root.setAttribute('data-bml-host', hostKey);
     root.attachShadow({ mode: 'open' });
 
     // Inline styles directly - avoids shadow-root link timing/CSP issues
@@ -368,15 +382,19 @@
     }, '+');
     header.append(logo, title, settingsBtn, addGroupBtn);
 
-    // Search
+    // Search (inline SVG icon - CR host CSP can block data: background-image icons)
     const searchWrap = el('div', { id: 'bml-search-wrap' });
+    const searchField = el('div', { id: 'bml-search-field' });
+    const searchIcon = el('span', { id: 'bml-search-icon', 'aria-hidden': 'true' });
+    searchIcon.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" focusable="false"><circle cx="11" cy="11" r="8" stroke-width="2"/><path d="m21 21-4.35-4.35" stroke-width="2" stroke-linecap="round"/></svg>';
     const search = el('input', {
       id: 'bml-search',
       type: 'text',
       placeholder: 'Search bookmarklets...',
       oninput: onSearch,
     });
-    searchWrap.appendChild(search);
+    searchField.append(searchIcon, search);
+    searchWrap.appendChild(searchField);
 
     // Groups list
     const groups = el('div', { id: 'bml-groups' });
@@ -515,7 +533,7 @@
     const pretty = prettifyNotesText(text);
     if (!pretty) {
       viewEl.classList.add('is-empty');
-      viewEl.textContent = 'No notes yet — click to add some.';
+      viewEl.textContent = 'No notes yet - click to add some.';
       return;
     }
     viewEl.classList.remove('is-empty');
@@ -773,7 +791,7 @@
       updateExtUpdateButton();
       updateGithubButton();
       maybeCheckLibraryOnOpen();
-      // Canvas sizes while closed can be stale — redraw once the panel is on-screen.
+      // Canvas sizes while closed can be stale - redraw once the panel is on-screen.
       if (typeof bmlRefreshAuroraSkies === 'function') {
         requestAnimationFrame(() => bmlRefreshAuroraSkies());
         setTimeout(() => { try { bmlRefreshAuroraSkies(); } catch (_) {} }, 320);
@@ -1340,7 +1358,21 @@
     if (!sidebarOpen || libUpdateToastShown) return;
     if (!meta?.updateAvailable) return;
     libUpdateToastShown = true;
-    showToast('Bookmarklet library update available — click ☁ to apply', 'success');
+    showToast('', 'success', {
+      sticky: true,
+      buildMsg: (host) => {
+        host.classList.add('bml-toast-msg-stack');
+        const line1 = document.createElement('div');
+        line1.textContent = 'Bookmarklet library update available!';
+        const line2 = document.createElement('div');
+        const cloud = document.createElement('span');
+        cloud.className = 'bml-toast-cloud';
+        cloud.setAttribute('aria-hidden', 'true');
+        cloud.textContent = '☁';
+        line2.append('Click ', cloud, ' to apply');
+        host.append(line1, line2);
+      }
+    });
   }
 
   function maybeCheckLibraryOnOpen() {
@@ -1373,7 +1405,7 @@
         btn.classList.add('update');
         if (sidebarOpen && !extUpdateToastShown) {
           extUpdateToastShown = true;
-          showToast('Extension update available: v' + meta.remoteVersion, 'success');
+          showToast('Extension update available: v' + meta.remoteVersion + ' - open Settings', 'success', { sticky: true });
         }
       } else {
         btn.title = 'Settings';
@@ -1397,6 +1429,7 @@
   async function updateFromGithub() {
     const btn = getEl('bml-github');
     if (btn) btn.disabled = true;
+    hideToast();
     showToast('Checking GitHub…', '');
     chrome.runtime.sendMessage({ type: 'BML_GITHUB_CHECK', force: true }, async res => {
       if (chrome.runtime.lastError || !res?.ok) {
@@ -1450,13 +1483,43 @@
 
   /* ─── Toast ──────────────────────────────────────────────────────── */
   let toastTimer;
-  function showToast(msg, type = '') {
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
     const toast = getEl('bml-toast');
     if (!toast) return;
-    toast.textContent = msg;
-    toast.className = `show ${type}`;
+    toast.className = '';
+    toast.replaceChildren();
+  }
+  function showToast(msg, type = '', opts = {}) {
+    const toast = getEl('bml-toast');
+    if (!toast) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.className = ''; }, 2200);
+    toastTimer = null;
+    toast.replaceChildren();
+    const text = document.createElement('span');
+    text.className = 'bml-toast-msg';
+    if (typeof opts.buildMsg === 'function') opts.buildMsg(text);
+    else text.textContent = msg;
+    toast.appendChild(text);
+    const sticky = !!opts.sticky;
+    if (sticky) {
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'bml-toast-close';
+      close.setAttribute('aria-label', 'Dismiss');
+      close.textContent = '\u00d7';
+      close.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        hideToast();
+      });
+      toast.appendChild(close);
+      toast.className = ('show sticky ' + type).trim();
+      return;
+    }
+    toast.className = ('show ' + type).trim();
+    toastTimer = setTimeout(() => hideToast(), opts.ms || 2200);
   }
 
   /* ─── Theme ──────────────────────────────────────────────────────── */
@@ -1467,6 +1530,14 @@
         res();
       });
     });
+  }
+
+  function hostStyleKey() {
+    try {
+      const h = String(location.hostname || '').toLowerCase();
+      if (h === 'cr.scs.uoguelph.ca' || h.endsWith('.cr.scs.uoguelph.ca')) return 'cr';
+    } catch (_) {}
+    return '';
   }
 
   function applyThemeToSidebar() {
@@ -1487,6 +1558,9 @@
     const decls = Object.entries(theme.vars).map(([k, v]) => `${k}:${v}`).join(';');
     themeStyle.textContent = `:host{${decls};color-scheme:${theme.colorScheme || 'dark'}}`;
     try {
+      const hostKey = hostStyleKey();
+      if (hostKey) root.setAttribute('data-bml-host', hostKey);
+      else root.removeAttribute('data-bml-host');
       root.setAttribute('data-theme', currentTheme);
       bmlApplyTheme(currentTheme, root);
     } catch (_) {}
@@ -1511,12 +1585,14 @@
         requestAnimationFrame(() => bmlRefreshAuroraSkies());
       }
     } catch (_) {}
-    // Update search icon SVG color (can't use var() in data URIs)
+    // Search icon uses inline SVG + currentColor (avoids data: URI CSP issues on CR)
+    const searchIcon = root.shadowRoot.getElementById('bml-search-icon');
+    if (searchIcon) {
+      searchIcon.style.color = theme.vars['--on-sky-desc'] || theme.vars['--text-muted'] || '#8b97b0';
+    }
     const search = root.shadowRoot.getElementById('bml-search');
     if (search) {
-      const color = theme.vars['--on-sky-desc'] || theme.vars['--text-muted'] || '#8b97b0';
-      const encoded = color.replace('#', '%23');
-      search.style.backgroundImage = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='${encoded}' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E")`;
+      search.style.backgroundImage = 'none';
     }
   }
 

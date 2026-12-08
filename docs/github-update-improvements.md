@@ -12,7 +12,7 @@ Library sync is **content-hash based** (no version field in JSON). Extension zip
 1. Make force Check / Update less likely to see a stale raw file right after a push.
 2. Surface library updates more clearly in the sidebar (badge is easy to miss).
 3. Proactively check when the sidebar is used, not only on the daily alarm.
-4. Keep apply **confirm-gated** — never auto-overwrite local library edits.
+4. Keep apply **confirm-gated** - never auto-overwrite local library edits.
 5. After a successful apply, guarantee the sidebar list refreshes without a full page reload.
 
 Non-goals for this pass: push-to-GitHub from the extension, configurable repo URL, auto-install of unpacked extension zips.
@@ -25,7 +25,7 @@ Non-goals for this pass: push-to-GitHub from the extension, configurable repo UR
 |---|---|
 | Remote library | Hardcoded `https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/main/bookmarklets.json` |
 | Detect change | FNV-1a content hash vs `bml_github_sync.contentHash` |
-| Daily alarm | `bml_github_check` — check-only for library + extension release (`apply: false`) |
+| Daily alarm | `bml_github_check` - check-only for library + extension release (`apply: false`) |
 | Sidebar ☁ | `BML_GITHUB_CHECK` (`force: true`) → confirm → `BML_GITHUB_UPDATE` (`force: true`) |
 | Library alert UI | ☁ gets `.update` class + title when `updateAvailable`; **no toast** |
 | Extension alert UI | Settings gear highlights + toast when sidebar open (`bml_extension_update`) |
@@ -51,7 +51,7 @@ Acceptance: immediately after a known `main` content change, force Check from a 
 
 When the sidebar opens (or first becomes visible on an allowed root):
 
-- If `bml_github_sync.lastCheckedAt` is older than ~30–60 minutes (or missing), fire `BML_GITHUB_CHECK` with `force: false` (or `true` if we prefer freshness over etag savings — decide in implementation).
+- If `bml_github_sync.lastCheckedAt` is older than ~30-60 minutes (or missing), fire `BML_GITHUB_CHECK` with `force: false` (or `true` if we prefer freshness over etag savings - decide in implementation).
 - Update ☁ badge from resulting meta / storage listener.
 - Throttle so rapid open/close does not spam GitHub.
 
@@ -64,7 +64,7 @@ Acceptance: opening the sidebar after a remote library change (and past CDN lag)
 Mirror the extension-update toast pattern in `content.js`:
 
 - When `bml_github_sync.updateAvailable` becomes true (storage listener and/or after open-check), show a short toast once per page/session (flag like `libUpdateToastShown`).
-- Copy example: `Bookmarklet library update available — click ☁ to apply`.
+- Copy example: `Bookmarklet library update available - click ☁ to apply`.
 - Do not auto-open the confirm dialog.
 
 Acceptance: user notices a library update without hunting for the cloud button style change.
@@ -82,7 +82,7 @@ Acceptance: applied library items appear in the sidebar immediately; page refres
 
 ## Suggested implementation order
 
-1. Cache-bust on force fetch (`github-sync.js`) — smallest, fixes the “just pushed” miss.
+1. Cache-bust on force fetch (`github-sync.js`) - smallest, fixes the “just pushed” miss.
 2. Explicit reload after apply (`content.js`, maybe `options.js`).
 3. Sidebar-open throttled check + library update toast (`content.js` + thin background support if needed).
 4. Manual test matrix below; bump **extension** `manifest.json` version only if shipping these code changes as a release zip (JSON-only library edits do not need a manifest bump).
@@ -110,5 +110,6 @@ Acceptance: applied library items appear in the sidebar immediately; page refres
 
 ## Notes
 
-- Shipping **only** `bookmarklets.json` does not require a manifest bump — users get it via ☁ / Settings Update once `main` has the file.
+- Shipping **only** `bookmarklets.json` does not require a manifest bump - users get it via ☁ / Settings Update once `main` has the file.
 - These UX improvements shipped with extension **1.3.4**; older builds still work for library apply but without cache-bust / open-check / toast.
+

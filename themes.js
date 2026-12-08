@@ -31,7 +31,8 @@ function bmlClassicChrome({ accentRgb, onAccent = '#ffffff' }) {
     '--title-bg':         'none',
     '--title-color':      'var(--heading)',
     '--title-clip':       'border-box',
-    '--title-fill':       'none',
+    // Used as -webkit-text-fill-color (must be a color; "none" breaks host pages that inherit fill)
+    '--title-fill':       'var(--heading)',
     '--btn-primary-bg':   'linear-gradient(135deg, var(--gradient-from), var(--gradient-to))',
     '--btn-primary-glow': 'none',
     '--btn-primary-glow-hover': 'none',
@@ -106,7 +107,7 @@ const BML_THEMES = {
       '--title-bg':         'linear-gradient(120deg, #ffffff 18%, #7ef0e4 85%, #8a5cff 160%)',
       '--title-color':      'transparent',
       '--title-clip':       'text',
-      '--title-fill':       'text',
+      '--title-fill':       'transparent',
       '--btn-primary-bg':   'linear-gradient(100deg, #4fd1c5, #33bbff 55%, #8a5cff)',
       '--btn-primary-glow': '0 0 18px rgba(79, 209, 197, 0.18)',
       '--btn-primary-glow-hover': '0 0 24px rgba(79, 209, 197, 0.28)',
