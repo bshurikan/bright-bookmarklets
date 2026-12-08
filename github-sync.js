@@ -61,10 +61,14 @@ async function bmlLoadDataAsync() {
   return new Promise(resolve => bmlLoadData(stored => resolve(stored || { groups: [] })));
 }
 
-async function bmlFetchGithubBookmarkletsText({ etag } = {}) {
+async function bmlFetchGithubBookmarkletsText({ etag, force } = {}) {
   const headers = { Accept: 'application/json' };
   if (etag) headers['If-None-Match'] = etag;
-  const res = await fetch(BML_GITHUB_RAW_URL, {
+  // Force Check/Update: bust raw.githubusercontent.com / browser caches so a
+  // just-pushed main is less likely to look "Already up to date".
+  let url = BML_GITHUB_RAW_URL;
+  if (force) url += (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+  const res = await fetch(url, {
     method: 'GET',
     headers,
     cache: 'no-store'
@@ -100,7 +104,8 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
   let remote;
   try {
     remote = await bmlFetchGithubBookmarkletsText({
-      etag: (!force && prevMeta.etag) ? prevMeta.etag : undefined
+      etag: (!force && prevMeta.etag) ? prevMeta.etag : undefined,
+      force
     });
   } catch (err) {
     const failed = {

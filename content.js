@@ -771,6 +771,8 @@
     if (sidebarOpen) {
       document.addEventListener('pointerdown', onOutsidePointerDown, true);
       updateExtUpdateButton();
+      updateGithubButton();
+      maybeCheckLibraryOnOpen();
       // Canvas sizes while closed can be stale — redraw once the panel is on-screen.
       if (typeof bmlRefreshAuroraSkies === 'function') {
         requestAnimationFrame(() => bmlRefreshAuroraSkies());
@@ -1325,10 +1327,42 @@
         btn.classList.remove('update');
       }
       btn.disabled = false;
+      maybeToastLibraryUpdate(meta);
     });
   }
 
   let extUpdateToastShown = false;
+  let libUpdateToastShown = false;
+  let libCheckInFlight = false;
+  const LIB_CHECK_THROTTLE_MS = 45 * 60 * 1000; // quiet open-check; force ☁ still cache-busts
+
+  function maybeToastLibraryUpdate(meta) {
+    if (!sidebarOpen || libUpdateToastShown) return;
+    if (!meta?.updateAvailable) return;
+    libUpdateToastShown = true;
+    showToast('Bookmarklet library update available — click ☁ to apply', 'success');
+  }
+
+  function maybeCheckLibraryOnOpen() {
+    if (libCheckInFlight) return;
+    chrome.storage.local.get('bml_github_sync', r => {
+      const meta = r.bml_github_sync;
+      const last = meta?.lastCheckedAt || 0;
+      if (Date.now() - last < LIB_CHECK_THROTTLE_MS) {
+        maybeToastLibraryUpdate(meta);
+        return;
+      }
+      libCheckInFlight = true;
+      // Etag-friendly check on open; forced Check/Update still busts CDN cache.
+      chrome.runtime.sendMessage({ type: 'BML_GITHUB_CHECK', force: false }, res => {
+        libCheckInFlight = false;
+        updateGithubButton();
+        if (chrome.runtime.lastError || !res?.ok) return;
+        maybeToastLibraryUpdate(res.meta || { updateAvailable: !!res.updateAvailable });
+      });
+    });
+  }
+
   function updateExtUpdateButton() {
     const btn = getEl('bml-settings-btn');
     if (!btn) return;
@@ -1345,6 +1379,18 @@
         btn.title = 'Settings';
         btn.classList.remove('update');
       }
+    });
+  }
+
+  function reloadSidebarLibrary(doneMsg) {
+    bmlLoadData(stored => {
+      data = stored || DEFAULT_DATA;
+      bmlLoadHotkeys(map => {
+        hotkeys = map || {};
+        if (document.getElementById('bml-root')) renderGroups();
+        updateGithubButton();
+        if (doneMsg) showToast(doneMsg, 'success');
+      });
     });
   }
 
@@ -1396,7 +1442,8 @@
           showToast('Already up to date', 'success');
           return;
         }
-        showToast('✓ Updated from GitHub', 'success');
+        libUpdateToastShown = false;
+        reloadSidebarLibrary('✓ Updated from GitHub');
       });
     });
   }
@@ -1534,7 +1581,10 @@
       if (document.getElementById('bml-root')) renderGroups();
     }
     if (changes.bml_linked_file) updateRefreshButton();
-    if (changes.bml_github_sync) updateGithubButton();
+    if (changes.bml_github_sync) {
+      updateGithubButton();
+      maybeToastLibraryUpdate(changes.bml_github_sync.newValue);
+    }
     if (changes.bml_extension_update) updateExtUpdateButton();
     if (changes.bml_file_op_result?.newValue) {
       const r = changes.bml_file_op_result.newValue;
