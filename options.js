@@ -12,17 +12,22 @@ let activePort = '';
 let selectedGroupEmoji = '📂';
 let selectedBmlGroupEmoji = '📂';
 let dragGroupId = null;
+let dragItem = null; // { groupId, itemId }
 
 const GROUP_EMOJIS = [
-  '📂','🏠','🌐','🖥','🔗','🚀','🛠','📋','📌','🏷',
-  '🔧','🧩','🎯','🗂','💡','⚙️','📡','🔑','🧪','📊',
-  '🗃','🎛','📝','💾','🧭','🔁','🌀','🏢','☁️','🔒',
+  '📂','📁','🗂','🗃','🏠','🌐','🎓','📚','📋','📌',
+  '🎯','🚀','🛠','🔧','⚙️','🧩','💡','📊','📝','📄',
+  '📅','🗓️','📧','💬','🔔','👥','👤','🧹','🗑️','🔒',
+  '🔓','🔑','🛡️','📥','📤','📦','🔗','🧭','🗺️','🔁',
+  '⚡','🔍','🧪','💾','🖥️','🎥','⭐','🔥','✅','🏷',
 ];
 
 const ITEM_EMOJIS = [
   '🔗','🔍','⚡','🔄','🚀','🛠','📋','📌','🏷','🔧','🌐','📂',
-  '🧩','🎯','🗂','💡','⚙️','🖥','📡','🔑','🔐','🧪','📊','🗃',
-  '🎛','📝','🔔','💾','🧭','🏠','🔁','🌀',
+  '📁','🗂','🗃','🧩','🎯','💡','⚙️','🖥️','📡','🔑','🔐','🔒',
+  '🔓','🛡️','🧪','📊','🎛','📝','📄','🔔','💾','🧭','🗺️','🏠',
+  '🔁','🌀','🧹','🗑️','📧','💬','🔢','📅','🗓️','📥','📤','📦',
+  '📚','🎓','👥','👤','✅','❌','⚠️','✏️','🎥','🎙️','⭐','🔥',
 ];
 
 let bmlEditMode = null; // { groupId, itemId|null }
@@ -303,6 +308,56 @@ function closeBmlItemModal() {
   bmlEditMode = null;
 }
 
+function openBmlGroupModal(groupId) {
+  const group = bmlData?.groups?.find(g => g.id === groupId);
+  if (!group) return;
+  bmlEditMode = { type: 'group', groupId };
+  document.querySelector('.bml-edit-modal')?.classList.remove('notes-wide');
+
+  document.getElementById('bml-edit-title').textContent = 'Edit Group';
+  const body = document.getElementById('bml-edit-body');
+  body.innerHTML = '';
+
+  const nameField = document.createElement('div');
+  nameField.className = 'bml-edit-field';
+  nameField.innerHTML = `<label class="bml-edit-label">Name</label>`;
+  const nameInput = document.createElement('input');
+  nameInput.className = 'input-field';
+  nameInput.id = 'bml-edit-group-name';
+  nameInput.type = 'text';
+  nameInput.placeholder = 'Group name';
+  nameInput.value = group.name || '';
+  nameField.appendChild(nameInput);
+
+  const emojiField = document.createElement('div');
+  emojiField.className = 'bml-edit-field';
+  emojiField.innerHTML = `<label class="bml-edit-label">Icon</label>`;
+  const emojiGrid = document.createElement('div');
+  emojiGrid.className = 'bml-edit-emoji-grid';
+  emojiGrid.id = 'bml-edit-group-emoji-grid';
+  const currentEmoji = group.emoji || '📂';
+  const groupEmojiList = GROUP_EMOJIS.includes(currentEmoji) ? GROUP_EMOJIS : [currentEmoji, ...GROUP_EMOJIS];
+  for (const e of groupEmojiList) {
+    const opt = document.createElement('div');
+    opt.className = 'bml-edit-emoji-opt' + (currentEmoji === e ? ' active' : '');
+    opt.textContent = e;
+    opt.dataset.emoji = e;
+    opt.addEventListener('click', () => {
+      emojiGrid.querySelectorAll('.bml-edit-emoji-opt').forEach(x => x.classList.remove('active'));
+      opt.classList.add('active');
+    });
+    emojiGrid.appendChild(opt);
+  }
+  emojiField.appendChild(emojiGrid);
+
+  body.append(nameField, emojiField);
+
+  const overlay = document.getElementById('bml-edit-overlay');
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+  nameInput.focus();
+}
+
 function openBmlItemModal(groupId, itemId) {
   const group = bmlData?.groups?.find(g => g.id === groupId);
   if (!group) return;
@@ -324,6 +379,21 @@ function openBmlItemModal(groupId, itemId) {
   nameInput.placeholder = 'e.g. OSGi Bundles';
   nameInput.value = item?.name || '';
   nameField.appendChild(nameInput);
+
+  const groupField = document.createElement('div');
+  groupField.className = 'bml-edit-field';
+  groupField.innerHTML = `<label class="bml-edit-label">Group</label>`;
+  const groupSelect = document.createElement('select');
+  groupSelect.className = 'select-field';
+  groupSelect.id = 'bml-edit-group';
+  for (const g of bmlData.groups) {
+    const opt = document.createElement('option');
+    opt.value = g.id;
+    opt.textContent = `${g.emoji || '📂'} ${g.name}`;
+    if (g.id === groupId) opt.selected = true;
+    groupSelect.appendChild(opt);
+  }
+  groupField.appendChild(groupSelect);
 
   const typeField = document.createElement('div');
   typeField.className = 'bml-edit-field';
@@ -413,7 +483,8 @@ function openBmlItemModal(groupId, itemId) {
   emojiGrid.className = 'bml-edit-emoji-grid';
   emojiGrid.id = 'bml-edit-emoji-grid';
   const currentEmoji = item?.emoji || TYPE_META[item?.type || 'path']?.icon || '🔗';
-  for (const e of ITEM_EMOJIS) {
+  const itemEmojiList = ITEM_EMOJIS.includes(currentEmoji) ? ITEM_EMOJIS : [currentEmoji, ...ITEM_EMOJIS];
+  for (const e of itemEmojiList) {
     const opt = document.createElement('div');
     opt.className = 'bml-edit-emoji-opt' + (currentEmoji === e ? ' active' : '');
     opt.textContent = e;
@@ -446,7 +517,7 @@ function openBmlItemModal(groupId, itemId) {
   }
   colorField.appendChild(colorRow);
 
-  body.append(nameField, typeField, configArea, notesField, emojiField, colorField);
+  body.append(nameField, groupField, typeField, configArea, notesField, emojiField, colorField);
 
   const overlay = document.getElementById('bml-edit-overlay');
   overlay.classList.add('open');
@@ -456,6 +527,23 @@ function openBmlItemModal(groupId, itemId) {
 
 function saveBmlItemModal() {
   if (!bmlEditMode || !bmlData) return;
+
+  if (bmlEditMode.type === 'group') {
+    const group = bmlData.groups.find(g => g.id === bmlEditMode.groupId);
+    if (!group) return;
+    const name = document.getElementById('bml-edit-group-name')?.value?.trim();
+    if (!name) { toast('Group name required', 'err'); return; }
+    const emoji = document.getElementById('bml-edit-group-emoji-grid')?.querySelector('.active')?.dataset?.emoji
+      || group.emoji || '📂';
+    group.name = name;
+    group.emoji = emoji;
+    saveBmlData();
+    renderBmlGroups();
+    broadcastRootsUpdate();
+    closeBmlItemModal();
+    toast('✓ Group updated', 'ok');
+    return;
+  }
 
   if (bmlEditMode.type === 'notes') {
     let found = null;
@@ -501,14 +589,23 @@ function saveBmlItemModal() {
     config.targetRoot = document.getElementById('bml-edit-config')?.value?.trim() || '';
   }
 
+  const targetGroupId = document.getElementById('bml-edit-group')?.value || bmlEditMode.groupId;
+  const targetGroup = bmlData.groups.find(g => g.id === targetGroupId) || group;
+
   if (bmlEditMode.itemId) {
     const idx = group.items.findIndex(i => i.id === bmlEditMode.itemId);
     if (idx >= 0) {
-      group.items[idx] = { ...group.items[idx], name, type, emoji, bg, config, notes };
+      const updated = { ...group.items[idx], name, type, emoji, bg, config, notes };
+      if (targetGroup.id !== group.id) {
+        group.items.splice(idx, 1);
+        targetGroup.items.push(updated);
+      } else {
+        group.items[idx] = updated;
+      }
     }
-    toast('✓ Bookmarklet updated', 'ok');
+    toast(targetGroup.id !== group.id ? `✓ Moved to ${targetGroup.name}` : '✓ Bookmarklet updated', 'ok');
   } else {
-    group.items.push({ id: uid(), name, type, emoji, bg, config, notes });
+    targetGroup.items.push({ id: uid(), name, type, emoji, bg, config, notes });
     toast('✓ Bookmarklet added', 'ok');
   }
 
@@ -681,11 +778,31 @@ function buildBmlGroupCard(group) {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (dragGroupId && dragGroupId !== group.id) card.classList.add('drag-over');
+    else if (dragItem && dragItem.groupId !== group.id) card.classList.add('item-drag-over');
   });
-  card.addEventListener('dragleave', () => { card.classList.remove('drag-over'); });
+  card.addEventListener('dragleave', (e) => {
+    if (!card.contains(e.relatedTarget)) {
+      card.classList.remove('drag-over');
+      card.classList.remove('item-drag-over');
+    }
+  });
   card.addEventListener('drop', (e) => {
     e.preventDefault();
     card.classList.remove('drag-over');
+    card.classList.remove('item-drag-over');
+    if (dragItem) {
+      if (dragItem.groupId === group.id) return;
+      const srcGroup = bmlData.groups.find(g => g.id === dragItem.groupId);
+      if (!srcGroup) return;
+      const srcIdx = srcGroup.items.findIndex(i => i.id === dragItem.itemId);
+      if (srcIdx < 0) return;
+      const [moved] = srcGroup.items.splice(srcIdx, 1);
+      group.items.push(moved);
+      dragItem = null;
+      saveBmlData(); renderBmlGroups(); broadcastRootsUpdate();
+      toast(`✓ Moved to ${group.name}`, 'ok');
+      return;
+    }
     if (!dragGroupId || dragGroupId === group.id) return;
     const srcIdx = bmlData.groups.findIndex(g => g.id === dragGroupId);
     const tgtIdx = bmlData.groups.findIndex(g => g.id === group.id);
@@ -705,7 +822,7 @@ function buildBmlGroupCard(group) {
     <span class="bml-group-card-name">${group.name}</span>
     <span class="bml-group-card-count">${group.items.length} bookmarklet${group.items.length !== 1 ? 's' : ''}</span>
     <div class="bml-group-card-actions">
-      <button class="icon-btn edit-bml-group-btn" title="Rename">✏️</button>
+      <button class="icon-btn edit-bml-group-btn" title="Edit group">✏️</button>
       <button class="icon-btn danger delete-bml-group-btn" title="Delete group">🗑</button>
     </div>
   `;
@@ -719,8 +836,7 @@ function buildBmlGroupCard(group) {
   });
   header.querySelector('.edit-bml-group-btn').addEventListener('click', (e) => {
     e.stopPropagation();
-    const n = prompt('Rename bookmarklet group:', group.name);
-    if (n && n.trim()) { group.name = n.trim(); saveBmlData(); renderBmlGroups(); broadcastRootsUpdate(); toast('✓ Renamed', 'ok'); }
+    openBmlGroupModal(group.id);
   });
   header.querySelector('.delete-bml-group-btn').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -751,9 +867,11 @@ function buildBmlGroupCard(group) {
     for (const item of group.items) {
       const row = document.createElement('div');
       row.className = 'bml-item-row';
+      row.draggable = false;
       const currentSlot = bmlSlotForItem(bmlHotkeys, item.id);
       const hasNotes = !!(item.notes && String(item.notes).trim());
       row.innerHTML = `
+        <span class="bml-item-drag-handle" title="Drag to reorder or move to another group">⠿</span>
         <div class="bml-item-icon" style="background:${item.bg || '#1a1a2a'}">${item.emoji || '🔗'}</div>
         <span class="bml-item-name">${item.name}</span>
         <span class="bml-item-type-badge">${TYPE_LABELS[item.type] || item.type}</span>
@@ -778,6 +896,52 @@ function buildBmlGroupCard(group) {
           <button class="icon-btn danger bml-item-del" title="Delete">🗑</button>
         </div>
       `;
+      let itemDragFromHandle = false;
+      row.querySelector('.bml-item-drag-handle').addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        itemDragFromHandle = true;
+        row.draggable = true;
+      });
+      row.addEventListener('dragstart', (e) => {
+        if (!itemDragFromHandle) { e.preventDefault(); return; }
+        e.stopPropagation();
+        dragItem = { groupId: group.id, itemId: item.id };
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      row.addEventListener('dragend', () => {
+        row.classList.remove('dragging');
+        row.draggable = false;
+        itemDragFromHandle = false;
+        dragItem = null;
+        document.querySelectorAll('.bml-item-row.drag-over').forEach(r => r.classList.remove('drag-over'));
+        document.querySelectorAll('.bml-group-card.item-drag-over').forEach(c => c.classList.remove('item-drag-over'));
+      });
+      row.addEventListener('dragover', (e) => {
+        if (!dragItem || dragItem.itemId === item.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'move';
+        row.classList.add('drag-over');
+      });
+      row.addEventListener('dragleave', () => { row.classList.remove('drag-over'); });
+      row.addEventListener('drop', (e) => {
+        if (!dragItem || dragItem.itemId === item.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        row.classList.remove('drag-over');
+        const srcGroup = bmlData.groups.find(g => g.id === dragItem.groupId);
+        if (!srcGroup) return;
+        const srcIdx = srcGroup.items.findIndex(i => i.id === dragItem.itemId);
+        if (srcIdx < 0) return;
+        const [moved] = srcGroup.items.splice(srcIdx, 1);
+        const tgtIdx = group.items.findIndex(i => i.id === item.id);
+        group.items.splice(tgtIdx >= 0 ? tgtIdx : group.items.length, 0, moved);
+        const movedAcross = srcGroup.id !== group.id;
+        dragItem = null;
+        saveBmlData(); renderBmlGroups(); broadcastRootsUpdate();
+        if (movedAcross) toast(`✓ Moved to ${group.name}`, 'ok');
+      });
       row.querySelector('.bml-note-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         openOptionsNotesModal(item);
@@ -909,7 +1073,7 @@ document.addEventListener('click', () => {
 
 // Reset drag state if mouseup happens without a successful drag
 document.addEventListener('mouseup', () => {
-  document.querySelectorAll('.bml-group-card').forEach(c => { c.draggable = false; });
+  document.querySelectorAll('.bml-group-card, .bml-item-row').forEach(c => { c.draggable = false; });
 });
 
 /* ══════════════════════════════════════════════════
