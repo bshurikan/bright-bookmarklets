@@ -325,6 +325,9 @@
 .bml-btn-primary{background:var(--btn-primary-bg,linear-gradient(135deg,var(--gradient-from),var(--gradient-to)));color:var(--on-accent,#fff);box-shadow:var(--btn-primary-glow,none)}
 .bml-btn-primary:hover{filter:brightness(1.06);box-shadow:var(--btn-primary-glow-hover,var(--btn-primary-glow,none))}
 .bml-item.search-hide{display:none}
+.bml-group.search-empty{display:none}
+.bml-group.collapsed.search-open .bml-items{display:flex}
+.bml-group.collapsed.search-open .bml-group-chevron{transform:none}
 #bml-confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483647;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(2px);padding:24px}
 #bml-confirm-overlay.open{opacity:1;pointer-events:all}
 #bml-confirm-modal{background:var(--modal-bg,var(--panel));border:1px solid var(--border);border-radius:var(--radius);width:min(400px,100%);box-shadow:var(--shadow);transform:translateY(10px) scale(.98);transition:transform .2s;overflow:hidden}
@@ -871,23 +874,34 @@
   /* ─── Search ─────────────────────────────────────────────────────── */
   function onSearch(e) {
     const q = e.target.value.toLowerCase().trim();
-    const allItems = document.getElementById('bml-root')?.shadowRoot?.querySelectorAll('.bml-item');
-    allItems?.forEach(row => {
-      const name = row.querySelector('.bml-item-name')?.textContent?.toLowerCase() || '';
-      const desc = row.querySelector('.bml-item-desc')?.textContent?.toLowerCase() || '';
-      const notes = row.querySelector('.bml-note-textarea')?.value?.toLowerCase()
-        || (() => {
-          const iid = row.dataset.iid;
-          for (const g of data.groups) {
-            const item = g.items.find(i => i.id === iid);
-            if (item) return (item.notes || '').toLowerCase();
-          }
-          return '';
-        })();
-      if (!q || name.includes(q) || desc.includes(q) || notes.includes(q)) {
-        row.classList.remove('search-hide');
+    const sr = document.getElementById('bml-root')?.shadowRoot;
+    const groups = sr?.querySelectorAll('.bml-group');
+    groups?.forEach(grp => {
+      let visibleCount = 0;
+      grp.querySelectorAll('.bml-item').forEach(row => {
+        const name = row.querySelector('.bml-item-name')?.textContent?.toLowerCase() || '';
+        const desc = row.querySelector('.bml-item-desc')?.textContent?.toLowerCase() || '';
+        const notes = row.querySelector('.bml-note-textarea')?.value?.toLowerCase()
+          || (() => {
+            const iid = row.dataset.iid;
+            for (const g of data.groups) {
+              const item = g.items.find(i => i.id === iid);
+              if (item) return (item.notes || '').toLowerCase();
+            }
+            return '';
+          })();
+        if (!q || name.includes(q) || desc.includes(q) || notes.includes(q)) {
+          row.classList.remove('search-hide');
+          visibleCount++;
+        } else {
+          row.classList.add('search-hide');
+        }
+      });
+      if (q) {
+        grp.classList.toggle('search-empty', visibleCount === 0);
+        grp.classList.toggle('search-open', visibleCount > 0);
       } else {
-        row.classList.add('search-hide');
+        grp.classList.remove('search-empty', 'search-open');
       }
     });
   }

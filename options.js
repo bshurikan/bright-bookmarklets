@@ -1366,6 +1366,45 @@ async function applyRefreshPayload(payload, fileName) {
   toast('✓ Refreshed from ' + fileName, 'ok');
 }
 
+document.getElementById('save-linked-bml-btn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('save-linked-bml-btn');
+  btn.disabled = true;
+  try {
+    let handle = await bmlGetFileHandle();
+    if (!handle || !bmlIsFileHandle(handle)) {
+      if (typeof showOpenFilePicker !== 'function') {
+        toast('File System Access not supported in this browser - use Export instead', 'err');
+        return;
+      }
+      toast('Choose bookmarklets.json to link and save…', '');
+      const [picked] = await showOpenFilePicker(BML_OPEN_PICKER_OPTS);
+      await bmlStoreFileHandle(picked);
+      handle = picked;
+    }
+    const allowed = await bmlEnsureFilePermission(handle, 'readwrite');
+    if (!allowed) {
+      toast('Write permission was not granted', 'err');
+      return;
+    }
+    const payload = {
+      roots: Array.isArray(roots) ? roots : [],
+      urlGroups: Array.isArray(urlGroups) ? urlGroups : [],
+      groups: Array.isArray(bmlData?.groups) ? bmlData.groups : [],
+      hotkeys: bmlHotkeys || {}
+    };
+    const writable = await handle.createWritable();
+    await writable.write(JSON.stringify(payload, null, 2) + '\n');
+    await writable.close();
+    toast('✓ Saved to ' + (handle.name || 'bookmarklets.json'), 'ok');
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      toast('Save failed: ' + (err?.message || err), 'err');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 document.getElementById('refresh-bml-btn').addEventListener('click', async () => {
   const btn = document.getElementById('refresh-bml-btn');
   btn.disabled = true;
