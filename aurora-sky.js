@@ -127,6 +127,9 @@
     function onResize() {
       cancelAnimationFrame(resizing);
       resizing = requestAnimationFrame(() => {
+        const nw = Math.max(1, canvas.clientWidth || canvas.parentElement?.clientWidth || 1);
+        const nh = Math.max(1, canvas.clientHeight || canvas.parentElement?.clientHeight || 1);
+        if (nw === w && nh === h && w > 1 && h > 1) return; // skip redundant redraw
         size();
         draw(last || performance.now());
       });
