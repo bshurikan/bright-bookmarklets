@@ -1093,6 +1093,30 @@ function initTheme() {
     sel.value = themeId;
   });
 
+  const perfSlider = document.getElementById('perf-slider');
+  const perfLabel = document.getElementById('perf-label');
+  if (perfSlider && typeof bmlLoadPerfLevel === 'function') {
+    bmlLoadPerfLevel((perf) => {
+      const cfg = BML_PERF_LEVELS[perf] || BML_PERF_LEVELS.balanced;
+      perfSlider.value = String(cfg.idx);
+      if (perfLabel) perfLabel.textContent = cfg.label;
+      bmlApplyPerfLevel(perf, document.documentElement);
+    });
+    perfSlider.addEventListener('input', () => {
+      const perf = BML_PERF_ORDER[Number(perfSlider.value)] || 'balanced';
+      const cfg = BML_PERF_LEVELS[perf];
+      if (perfLabel) perfLabel.textContent = cfg.label;
+      bmlApplyPerfLevel(perf, document.documentElement);
+      chrome.storage.sync.set({ [BML_PERF_KEY]: perf });
+      chrome.tabs.query({}, tabs => {
+        for (const tab of tabs) {
+          chrome.tabs.sendMessage(tab.id, { type: 'BML_PERF_UPDATED', perf }).catch(() => {});
+        }
+      });
+      toast('Effects: ' + cfg.label, 'ok');
+    });
+  }
+
   sel.addEventListener('change', () => {
     const themeId = sel.value;
     bmlApplyTheme(themeId, document.documentElement);

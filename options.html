@@ -617,7 +617,14 @@
     <img class="topbar-logo" src="icons/icon48.png" width="32" height="32" alt="">
     <h1>Bright Bookmarklets</h1>
     <span class="topbar-sub" id="active-tab-host"></span>
-    <select class="theme-select" id="theme-select"></select>
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+      <label title="Visual effects &amp; animation level" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);white-space:nowrap;">
+        <span>Effects:</span>
+        <input type="range" id="perf-slider" min="0" max="2" step="1" value="1" style="width:68px;accent-color:var(--accent);cursor:pointer;">
+        <span id="perf-label" style="min-width:52px;font-weight:600;color:var(--text);">Balanced</span>
+      </label>
+      <select class="theme-select" id="theme-select"></select>
+    </div>
   </div>
 
   <div class="tab-bar">

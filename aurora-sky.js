@@ -19,6 +19,7 @@
 
   /** @type {Map<Element, object>} */
   const mounts = new Map();
+  let perfFps = 15; // default Balanced (0 = static, 15 = balanced, 30 = full)
 
   function createMount(canvas, opts) {
     const curtainsOn = opts?.curtains !== false;
@@ -30,8 +31,10 @@
     const gtx = glow.getContext('2d');
     const soft = document.createElement('canvas');
     const stx = soft.getContext('2d');
+    const starBuf = document.createElement('canvas');
+    const sbtx = starBuf.getContext('2d');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let w = 0, h = 0, stars = [];
+    let w = 0, h = 0;
     let frame = 0, last = 0, seen = true, resizing = 0, enabled = false;
 
     function size() {
@@ -43,17 +46,26 @@
       glow.height = Math.max(1, Math.round(h / 4));
       soft.width = glow.width;
       soft.height = glow.height;
-      let seed = 7;
-      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      // Sidebar (stars-only) gets a denser field; full sky keeps Aurore density.
-      const dens = curtainsOn ? 2600 : 1800;
-      const density = Math.max(18, Math.round((w * h) / dens));
-      stars = Array.from({ length: density }, () => ({
-        x: random() * w,
-        y: random() * h * (curtainsOn ? 0.78 : 1),
-        r: random() * 1.1 + 0.2,
-        a: random() * 0.6 + 0.25,
-      }));
+      // Pre-render static starfield once per resize instead of redrawing arcs every frame
+      starBuf.width = w;
+      starBuf.height = h;
+      sbtx.clearRect(0, 0, w, h);
+      if (!opts?.skipStars) {
+        let seed = 7;
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const dens = curtainsOn ? 2600 : 1800;
+        const density = Math.max(18, Math.round((w * h) / dens));
+        for (let i = 0; i < density; i++) {
+          const sx = random() * w;
+          const sy = random() * h * (curtainsOn ? 0.78 : 1);
+          const sr = random() * 1.1 + 0.2;
+          const sa = random() * 0.6 + 0.25;
+          sbtx.fillStyle = `rgba(232,238,247,${sa})`;
+          sbtx.beginPath();
+          sbtx.arc(sx, sy, sr, 0, Math.PI * 2);
+          sbtx.fill();
+        }
+      }
     }
 
     function drawCurtains(t) {
@@ -92,27 +104,20 @@
         ctx.fillRect(0, 0, w, h);
       }
       if (curtainsOn) drawCurtains(t);
-      if (!opts?.skipStars) {
-        for (const s of stars) {
-          ctx.fillStyle = `rgba(232,238,247,${s.a})`;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+      if (!opts?.skipStars) ctx.drawImage(starBuf, 0, 0);
     }
 
-    const FRAME = 1000 / 30;
     function loop(t) {
-      if (t - last >= FRAME - 1) { last = t; draw(t); }
+      const interval = perfFps > 0 ? 1000 / perfFps : 1000;
+      if (t - last >= interval - 1) { last = t; draw(t); }
       frame = requestAnimationFrame(loop);
     }
 
     function start() {
       cancelAnimationFrame(frame);
       if (!enabled) return;
-      // Stars-only: paint once (and on resize). Full sky animates unless reduced motion.
-      if (!curtainsOn || still.matches || document.hidden || !seen) {
+      // Stars-only or Minimal perf: paint once (and on resize).
+      if (!curtainsOn || perfFps <= 0 || still.matches || document.hidden || !seen) {
         draw(last || performance.now());
         return;
       }
@@ -159,6 +164,7 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       },
       resize: onResize,
+      restart: start,
       destroy() {
         enabled = false;
         cancelAnimationFrame(frame);
@@ -239,7 +245,15 @@
     host.querySelector(':scope > .bml-sky')?.remove();
   }
 
+  function bmlSetAuroraPerf(level) {
+    perfFps = level === 'minimal' ? 0 : (level === 'full' ? 30 : 15);
+    for (const mount of mounts.values()) {
+      try { mount.restart(); } catch (_) {}
+    }
+  }
+
   global.bmlSyncAuroraSky = bmlSyncAuroraSky;
   global.bmlRefreshAuroraSkies = bmlRefreshAuroraSkies;
   global.bmlDestroyAuroraSky = bmlDestroyAuroraSky;
+  global.bmlSetAuroraPerf = bmlSetAuroraPerf;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

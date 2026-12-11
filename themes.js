@@ -314,6 +314,74 @@ const BML_THEMES = {
 const BML_UI_REV_KEY = 'bml_ui_rev';
 const BML_UI_REV = 2; // Aurora default look (do not bump — would re-force Aurora)
 
+const BML_PERF_KEY = 'bml_perf_level';
+const BML_DEFAULT_PERF = 'balanced';
+const BML_PERF_LEVELS = {
+  minimal:  { idx: 0, label: 'Minimal',  fps: 0,  chromeBlur: '0px',  modalBlur: '0px' },
+  balanced: { idx: 1, label: 'Balanced', fps: 15, chromeBlur: '4px',  modalBlur: '0px' },
+  full:     { idx: 2, label: 'Full',     fps: 30, chromeBlur: '10px', modalBlur: '4px' }
+};
+const BML_PERF_ORDER = ['minimal', 'balanced', 'full'];
+
+function bmlNormalizePerf(level) {
+  return BML_PERF_LEVELS[level] ? level : BML_DEFAULT_PERF;
+}
+
+function bmlApplyPerfLevel(level, el) {
+  const id = bmlNormalizePerf(level);
+  const cfg = BML_PERF_LEVELS[id];
+  if (el && el.style) {
+    el.style.setProperty('--chrome-blur', cfg.chromeBlur);
+    el.style.setProperty('--bml-modal-blur', cfg.modalBlur);
+  }
+  if (typeof bmlSetAuroraPerf === 'function') {
+    bmlSetAuroraPerf(id);
+  }
+}
+
+function bmlLoadPerfLevel(cb) {
+  try {
+    chrome.storage.sync.get([BML_PERF_KEY], (r) => {
+      cb(bmlNormalizePerf(r[BML_PERF_KEY]));
+    });
+  } catch (_) {
+    cb(BML_DEFAULT_PERF);
+  }
+}
+
+// Publish active theme + perf variables onto the host page <html> so bookmarklet modals match
+function bmlPublishPageTheme(themeId, perfLevel) {
+  const id = BML_THEMES[themeId] ? themeId : BML_DEFAULT_THEME;
+  const theme = BML_THEMES[id];
+  const v = theme.vars;
+  const perf = BML_PERF_LEVELS[bmlNormalizePerf(perfLevel)];
+  const docEl = document.documentElement;
+  if (!docEl || !docEl.style) return;
+  const map = {
+    '--bml-t-panel':         v['--panel'],
+    '--bml-t-page':          v['--page'],
+    '--bml-t-surface':       v['--surface'],
+    '--bml-t-raised':        v['--raised'],
+    '--bml-t-input':         v['--input'],
+    '--bml-t-border':        v['--border'],
+    '--bml-t-border-subtle': v['--border-subtle'],
+    '--bml-t-border-strong': v['--border-strong'],
+    '--bml-t-heading':       v['--heading'],
+    '--bml-t-text':          v['--text'],
+    '--bml-t-muted':         v['--text-muted'],
+    '--bml-t-accent':        v['--accent'],
+    '--bml-t-accent-soft':   v['--accent-soft'],
+    '--bml-t-accent-border': v['--accent-border'],
+    '--bml-t-on-accent':     v['--on-accent'] || '#ffffff',
+    '--bml-t-modal-blur':    perf.modalBlur,
+    '--bml-t-scheme':        theme.colorScheme || 'dark'
+  };
+  for (const [k, val] of Object.entries(map)) {
+    if (val != null) docEl.style.setProperty(k, val);
+  }
+  docEl.setAttribute('data-bml-theme', id);
+}
+
 // Apply theme CSS variables to a DOM element
 function bmlApplyTheme(themeId, el) {
   const id = BML_THEMES[themeId] ? themeId : BML_DEFAULT_THEME;

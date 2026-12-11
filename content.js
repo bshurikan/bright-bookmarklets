@@ -102,12 +102,15 @@
   });
 
   let bmlLastPath = location.pathname;
-  setInterval(() => {
-    if (location.pathname !== bmlLastPath) bmlLastPath = location.pathname;
-    chrome.storage.local.get(BML_FINISH_KEY, r => {
-      bmlMaybeFinishHome(r[BML_FINISH_KEY]);
-    });
-  }, 400);
+  window.addEventListener('popstate', () => {
+    if (location.pathname !== bmlLastPath) {
+      bmlLastPath = location.pathname;
+      bmlMaybeFinishHome();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) bmlMaybeFinishHome();
+  });
 
   if (document.getElementById('bml-root')) return; // already injected
 
@@ -142,6 +145,7 @@
   let hotkeys = {}; // { "1": itemId, ... }
   let sidebarOpen = false;
   let currentTheme = BML_DEFAULT_THEME;
+  let currentPerf = typeof BML_DEFAULT_PERF !== 'undefined' ? BML_DEFAULT_PERF : 'balanced';
   let modalMode = null; // { type: 'group'|'item', groupId?, itemId? }
   let dragState = null;
 
@@ -207,14 +211,19 @@
 #bml-aurora-band::after{content:"";position:absolute;inset:auto 0 0 0;height:58%;background:linear-gradient(to top,var(--panel-bg,#0b1424),transparent);pointer-events:none;z-index:1}
 #bml-panel .bml-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bml-header,#bml-search-wrap,#bml-groups,#bml-footer,#bml-toast{position:relative;z-index:1}
-#bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;flex-shrink:0;background:transparent}
+#bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:8px;flex-shrink:0;background:transparent;position:relative;z-index:5}
+#bml-theme-menu{position:absolute;top:52px;right:16px;min-width:140px;background:var(--panel);border:1px solid var(--border-strong);border-radius:var(--radius-sm);box-shadow:var(--shadow);padding:4px;display:none;flex-direction:column;gap:2px;z-index:20}
+#bml-theme-menu.open{display:flex}
+.bml-theme-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:none;background:transparent;color:var(--text);font-size:12px;font-weight:500;border-radius:6px;cursor:pointer;text-align:left;width:100%}
+.bml-theme-opt:hover{background:var(--hover)}
+.bml-theme-opt.active{background:var(--accent-soft,var(--hover));color:var(--accent-bright,var(--accent));font-weight:700}
 #bml-logo{width:28px;height:28px;border-radius:0;object-fit:contain;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
 #bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;min-width:0;line-height:1.2;color:var(--title-color,var(--heading,#eef2f8));-webkit-text-fill-color:var(--title-fill,var(--title-color,var(--heading,#eef2f8)));background-color:transparent;background-image:var(--title-bg,none);background-repeat:no-repeat;-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box);text-shadow:none;filter:none;-webkit-text-stroke:0 transparent}
 /* CR host breaks Aurora gradient-clip titles - force solid white there only */
 :host([data-bml-host="cr"]) #bml-title{color:#ffffff;-webkit-text-fill-color:#ffffff;background:none;background-image:none;-webkit-background-clip:border-box;background-clip:border-box}
-#bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));-webkit-text-fill-color:currentColor;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
-#bml-add-group-btn:hover,#bml-settings-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
-#bml-settings-btn{font-size:14px}
+#bml-theme-btn,#bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));-webkit-text-fill-color:currentColor;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
+#bml-theme-btn:hover,#bml-add-group-btn:hover,#bml-settings-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
+#bml-theme-btn,#bml-settings-btn{font-size:13px}
 #bml-settings-btn.update{color:var(--accent-bright,var(--accent));border-color:var(--accent-border,var(--accent));box-shadow:var(--accent-glow,none)}
 #bml-search-wrap{padding:10px 12px 0;flex-shrink:0;display:flex;align-items:center;gap:6px}
 #bml-search-field{position:relative;display:block;flex:1;min-width:0}
@@ -293,7 +302,7 @@
 #bml-footer button#bml-refresh,#bml-footer button#bml-github{flex:0 0 auto;min-width:38px;padding:7px 8px;font-size:14px;line-height:1}
 #bml-footer button#bml-refresh:disabled,#bml-footer button#bml-github:disabled{opacity:.45;cursor:default}
 #bml-footer button#bml-github.update{color:var(--accent-bright,var(--accent));border-color:var(--accent-border,var(--accent));box-shadow:var(--accent-glow,none)}
-#bml-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2147483647;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(2px)}
+#bml-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2147483647;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(var(--bml-modal-blur,0px))}
 #bml-modal-overlay.open{opacity:1;pointer-events:all}
 #bml-modal{background:var(--modal-bg,var(--panel));border:1px solid var(--border);border-radius:var(--radius);width:380px;max-height:85vh;overflow-y:auto;box-shadow:var(--shadow);transform:translateX(min(0px,calc((100vw - 380px) / 2 - var(--bml-sidebar-offset,0px) - 36px))) translateY(10px) scale(.97);transition:transform .25s cubic-bezier(.4,0,.2,1)}
 #bml-modal-overlay.open #bml-modal{transform:translateX(min(0px,calc((100vw - 380px) / 2 - var(--bml-sidebar-offset,0px) - 36px))) translateY(0) scale(1)}
@@ -328,7 +337,7 @@
 .bml-group.search-empty{display:none}
 .bml-group.collapsed.search-open .bml-items{display:flex}
 .bml-group.collapsed.search-open .bml-group-chevron{transform:none}
-#bml-confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483647;display:flex;align-items:center;justify-content:center;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(2px);padding:24px}
+#bml-confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483647;display:flex;align-items:center;justify-content:center;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(var(--bml-modal-blur,0px));padding:24px}
 #bml-confirm-overlay.open{opacity:1;pointer-events:all}
 #bml-confirm-modal{background:var(--modal-bg,var(--panel));border:1px solid var(--border);border-radius:var(--radius);width:min(400px,100%);box-shadow:var(--shadow);transform:translateX(min(0px,calc((100vw - 400px) / 2 - var(--bml-sidebar-offset,0px) - 36px))) translateY(10px) scale(.98);transition:transform .25s cubic-bezier(.4,0,.2,1);overflow:hidden}
 #bml-confirm-overlay.open #bml-confirm-modal{transform:translateX(min(0px,calc((100vw - 400px) / 2 - var(--bml-sidebar-offset,0px) - 36px))) translateY(0) scale(1)}
@@ -375,6 +384,37 @@
       alt: ''
     });
     const title = el('div', { id: 'bml-title' }, 'Bright Bookmarklets');
+    const themeMenu = el('div', { id: 'bml-theme-menu' });
+    const renderThemeMenu = () => {
+      themeMenu.innerHTML = '';
+      for (const [id, t] of Object.entries(BML_THEMES)) {
+        const opt = el('button', {
+          type: 'button',
+          className: 'bml-theme-opt' + (id === currentTheme ? ' active' : ''),
+          onclick: (e) => {
+            e.stopPropagation();
+            currentTheme = id;
+            applyThemeToSidebar();
+            try { chrome.storage.sync.set({ [BML_THEME_KEY]: id, [BML_UI_REV_KEY]: BML_UI_REV }); } catch (_) {}
+            themeMenu.classList.remove('open');
+            renderThemeMenu();
+            showToast('Theme: ' + t.name, 'success');
+          }
+        }, t.name + (id === currentTheme ? ' ✓' : ''));
+        themeMenu.appendChild(opt);
+      }
+    };
+    const themeBtn = el('button', {
+      id: 'bml-theme-btn',
+      title: 'Switch theme',
+      onclick: (e) => {
+        e.stopPropagation();
+        renderThemeMenu();
+        themeMenu.classList.toggle('open');
+      }
+    }, '🌙');
+    panel.addEventListener('click', () => themeMenu.classList.remove('open'));
+
     const settingsBtn = el('button', {
       id: 'bml-settings-btn',
       title: 'Settings',
@@ -388,7 +428,7 @@
       title: 'Add group',
       onclick: () => openGroupModal(null)
     }, '+');
-    header.append(logo, title, settingsBtn, addGroupBtn);
+    header.append(logo, title, themeBtn, settingsBtn, addGroupBtn, themeMenu);
 
     // Search (inline SVG icon - CR host CSP can block data: background-image icons)
     const searchWrap = el('div', { id: 'bml-search-wrap' });
@@ -1620,7 +1660,14 @@
     return new Promise(res => {
       bmlLoadThemeId((themeId) => {
         currentTheme = themeId;
-        res();
+        if (typeof bmlLoadPerfLevel === 'function') {
+          bmlLoadPerfLevel((perf) => {
+            currentPerf = perf;
+            res();
+          });
+        } else {
+          res();
+        }
       });
     });
   }
@@ -1648,14 +1695,17 @@
     } else {
       root.shadowRoot.appendChild(themeStyle); // keep last so it wins over all:initial
     }
+    const perfCfg = (typeof BML_PERF_LEVELS !== 'undefined' && BML_PERF_LEVELS[currentPerf]) || { chromeBlur: '4px', modalBlur: '0px' };
     const decls = Object.entries(theme.vars).map(([k, v]) => `${k}:${v}`).join(';');
-    themeStyle.textContent = `:host{${decls};color-scheme:${theme.colorScheme || 'dark'}}`;
+    themeStyle.textContent = `:host{${decls};--chrome-blur:${currentTheme === 'aurora' ? perfCfg.chromeBlur : '0px'};--bml-modal-blur:${perfCfg.modalBlur};color-scheme:${theme.colorScheme || 'dark'}}`;
     try {
       const hostKey = hostStyleKey();
       if (hostKey) root.setAttribute('data-bml-host', hostKey);
       else root.removeAttribute('data-bml-host');
       root.setAttribute('data-theme', currentTheme);
       bmlApplyTheme(currentTheme, root);
+      if (typeof bmlApplyPerfLevel === 'function') bmlApplyPerfLevel(currentPerf, root);
+      if (typeof bmlPublishPageTheme === 'function') bmlPublishPageTheme(currentTheme, currentPerf);
     } catch (_) {}
     // Aurora sidebar: full-panel stars + brighter animated curtains in the top band.
     try {
@@ -1729,6 +1779,10 @@
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.type === 'BML_THEME_UPDATED') {
       currentTheme = msg.theme || BML_DEFAULT_THEME;
+      applyThemeToSidebar();
+    }
+    if (msg.type === 'BML_PERF_UPDATED') {
+      currentPerf = msg.perf || 'balanced';
       applyThemeToSidebar();
     }
     if (msg.type === 'BML_ROOTS_UPDATED') {
