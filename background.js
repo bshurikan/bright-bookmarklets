@@ -11,6 +11,7 @@
 //   { __bmlOpenTabAndRun: url }         → open url in a new tab and run the same script there
 //   { __bmlRunOnMatch, __bmlStash? }    → reuse/open matching tab, stash, run; helper may
 //                                        return { __bmlResumeCaller, __bmlStash } to continue here
+//   { __bmlRunInFrame: true, __bmlFrameUrlIncludes?, __bmlCode? } → run in matching child iframe
 
 importScripts('storage.js', 'file-link.js', 'github-sync.js', 'extension-update.js');
 
@@ -545,6 +546,36 @@ async function runScript(tabId, code, depth = 0, { fresh = false } = {}) {
       await sleep(200);
     }
     return runScript(tabId, code, depth + 1);
+  }
+
+  // Run script inside a matching child iframe (e.g. cross-origin LTI tools like Respondus)
+  if (result?.__bmlRunInFrame) {
+    const pattern = String(result.__bmlFrameUrlIncludes || '').toLowerCase();
+    const frameCode = typeof result.__bmlCode === 'string' && result.__bmlCode ? result.__bmlCode : code;
+    const frameResults = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      world: 'MAIN',
+      args: [frameCode, pattern],
+      func: async (c, pat) => {
+        if (window === window.top) return { __bmlSkipped: true };
+        const href = String(location.href || '').toLowerCase();
+        if (pat && !href.includes(pat)) return { __bmlSkipped: true };
+        try {
+          window.__bmlInFrame = true;
+          // eslint-disable-next-line no-eval
+          const out = eval(c);
+          return out && typeof out.then === 'function' ? await out : out;
+        } catch (e) {
+          console.error('[Bookmarklets] Frame script error:', e);
+          return { __bmlError: String(e && e.message || e) };
+        }
+      }
+    });
+    const matched = (frameResults || []).map(r => r?.result).find(r => r && !r.__bmlSkipped);
+    if (matched?.__bmlError) {
+      throw new Error(matched.__bmlError);
+    }
+    return matched || { __bmlFrameNotFound: true };
   }
 
   return result;
