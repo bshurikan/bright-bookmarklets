@@ -20,15 +20,16 @@
   /** @type {Map<Element, object>} */
   const mounts = new Map();
   let perfFps = 15; // default Balanced (0 = static, 15 = balanced, 30 = full)
+  let globalPaused = false; // hard-pause (e.g. sidebar closed) — keeps last frame
 
   function createMount(canvas, opts) {
     const curtainsOn = opts?.curtains !== false;
     const curtainSet = opts?.headerBand ? HEADER_CURTAINS : CURTAINS;
     const clearBg = opts?.clearBg === true; // transparent abyss so stars underneath show
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: !!clearBg });
     if (!ctx) return null;
     const glow = document.createElement('canvas');
-    const gtx = glow.getContext('2d');
+    const gtx = glow.getContext('2d', { alpha: true });
     const soft = document.createElement('canvas');
     const stx = soft.getContext('2d');
     const starBuf = document.createElement('canvas');
@@ -90,6 +91,7 @@
           gtx.fillRect(x, base - length, step + 1, length);
         }
       }
+      // Soft blur keeps curtains seamless (without it, columns look shuttered when upscaled)
       stx.clearRect(0, 0, gw, gh);
       try { stx.filter = 'blur(0.8px)'; } catch (_) {}
       stx.drawImage(glow, 0, 0);
@@ -108,6 +110,7 @@
     }
 
     function loop(t) {
+      if (!enabled || globalPaused) return;
       const interval = perfFps > 0 ? 1000 / perfFps : 1000;
       if (t - last >= interval - 1) { last = t; draw(t); }
       frame = requestAnimationFrame(loop);
@@ -115,9 +118,10 @@
 
     function start() {
       cancelAnimationFrame(frame);
+      frame = 0;
       if (!enabled) return;
-      // Stars-only or Minimal perf: paint once (and on resize).
-      if (!curtainsOn || perfFps <= 0 || still.matches || document.hidden || !seen) {
+      // Stars-only, Minimal, paused, hidden, or off-screen: paint once (and on resize).
+      if (!curtainsOn || perfFps <= 0 || globalPaused || still.matches || document.hidden || !seen) {
         draw(last || performance.now());
         return;
       }
@@ -255,8 +259,17 @@
     }
   }
 
+  /** Hard-pause all aurora loops (keeps last painted frame). Used when sidebar is closed. */
+  function bmlSetAuroraPaused(paused) {
+    globalPaused = !!paused;
+    for (const mount of mounts.values()) {
+      try { mount.restart(); } catch (_) {}
+    }
+  }
+
   global.bmlSyncAuroraSky = bmlSyncAuroraSky;
   global.bmlRefreshAuroraSkies = bmlRefreshAuroraSkies;
   global.bmlDestroyAuroraSky = bmlDestroyAuroraSky;
   global.bmlSetAuroraPerf = bmlSetAuroraPerf;
+  global.bmlSetAuroraPaused = bmlSetAuroraPaused;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

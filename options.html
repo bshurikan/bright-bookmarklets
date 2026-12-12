@@ -34,7 +34,7 @@
       padding: 0 40px;
       display: flex; align-items: center; gap: 14px; height: 58px;
       position: sticky; top: 0; z-index: 10;
-      backdrop-filter: blur(var(--chrome-blur, 0px));
+      backdrop-filter: none;
     }
     .topbar-logo {
       width: 32px; height: 32px;
@@ -60,7 +60,7 @@
     .theme-select option { background: var(--input); }
 
     /* ── Tabs ── */
-    .tab-bar { background: var(--soft-surface, var(--surface)); border-bottom: 1px solid var(--border); display: flex; justify-content: center; backdrop-filter: blur(var(--chrome-blur, 0px)); }
+    .tab-bar { background: var(--soft-surface, var(--surface)); border-bottom: 1px solid var(--border); display: flex; justify-content: center; backdrop-filter: none; }
     .tab-bar-inner { display: flex; gap: 0; width: 100%; max-width: 760px; padding: 0 24px; }
     .tab-btn {
       padding: 12px 24px; background: none; border: none;
@@ -131,7 +131,7 @@
     /* ── Roots table ── */
     .roots-table {
       background: var(--well, var(--panel)); border: 1px solid var(--border); border-radius: var(--radius-card, 10px);
-      backdrop-filter: blur(var(--chrome-blur, 0px));
+      backdrop-filter: none;
     }
     .roots-table-head {
       display: grid; grid-template-columns: 28px 1fr 100px 36px 36px; gap: 0;
@@ -258,7 +258,7 @@
     .bml-group-card {
       background: var(--well, var(--panel)); border: 1px solid var(--border); border-radius: var(--radius-card, 10px);
       overflow: hidden; margin-bottom: 10px; transition: opacity .2s, border-color .2s, box-shadow .2s;
-      backdrop-filter: blur(var(--chrome-blur, 0px));
+      backdrop-filter: none;
     }
     .bml-group-card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-ring, var(--accent)); }
     .bml-group-card.item-drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring, var(--accent)); background: var(--accent-softer, var(--panel)); }
@@ -344,7 +344,7 @@
       display: flex; align-items: center; gap: 10px;
       background: var(--well, var(--panel)); border: 1px solid var(--border-subtle); border-radius: var(--radius-card, 10px);
       padding: 10px 12px;
-      backdrop-filter: blur(var(--chrome-blur, 0px));
+      backdrop-filter: none;
     }
     .hotkey-slot-num {
       width: 28px; height: 28px; border-radius: var(--radius-sm, 7px); flex-shrink: 0;
@@ -404,7 +404,7 @@
       position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100;
       display: flex; align-items: center; justify-content: center;
       opacity: 0; pointer-events: none; transition: opacity .2s;
-      backdrop-filter: blur(2px); padding: 24px;
+      backdrop-filter: var(--bml-modal-filter, none); padding: 24px;
     }
     .bml-edit-overlay.open { opacity: 1; pointer-events: all; }
     .bml-edit-modal {
@@ -469,7 +469,7 @@
       position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 120;
       display: flex; align-items: center; justify-content: center;
       opacity: 0; pointer-events: none; transition: opacity .2s;
-      backdrop-filter: blur(2px); padding: 24px;
+      backdrop-filter: var(--bml-modal-filter, none); padding: 24px;
     }
     .bml-confirm-overlay.open { opacity: 1; pointer-events: all; }
     .bml-confirm-modal {
@@ -565,7 +565,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-card, 10px);
       padding: 14px 16px;
-      backdrop-filter: blur(var(--chrome-blur, 0px));
+      backdrop-filter: none;
     }
     .update-card.is-attention {
       border-color: var(--accent-border, var(--accent));

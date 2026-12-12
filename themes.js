@@ -95,12 +95,12 @@ const BML_THEMES = {
       '--page-bg':          '#0b1424',
       '--modal-bg':         'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
       '--note-bg':          'linear-gradient(165deg, #1a2338 0%, #12182a 100%)',
-      '--footer-bg':        'rgba(11, 20, 36, 0.82)',
-      '--footer-btn-bg':    'rgba(26, 35, 56, 0.82)',
-      // Chrome chrome can stay slightly glass; content wells stay solid.
-      '--soft-surface':     'rgba(14, 26, 51, 0.72)',
-      // Match topbar acrylic — aurora peeks through softly
-      '--well':             'rgba(18, 24, 42, 0.72)',
+      // Solid chrome (no glass blur) — glass over aurora / Brightspace was costly on Options + sidebar
+      '--footer-bg':        '#0e1628',
+      '--footer-btn-bg':    '#1a2338',
+      '--soft-surface':     '#121a2e',
+      '--well':             '#131a2e',
+      '--chrome-blur':      '0px',
       // Aurore-style: teal eyebrow + bright mist over the night sky
       '--on-sky-title':     '#7ef0e4',
       '--on-sky-desc':      '#c8d4e8',
@@ -140,7 +140,6 @@ const BML_THEMES = {
       '--radius-item':      '14px',
       '--radius-icon':      '11px',
       '--radius-card':      '16px',
-      '--chrome-blur':      '10px',
       '--shadow':           '0 20px 50px -24px rgba(0, 0, 0, 0.7)',
     }
   },
