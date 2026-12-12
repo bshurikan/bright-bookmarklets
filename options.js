@@ -1082,15 +1082,28 @@ document.addEventListener('mouseup', () => {
 
 function initTheme() {
   const sel = document.getElementById('theme-select');
+  let accentOverrides = {};
   for (const [id, theme] of Object.entries(BML_THEMES)) {
     const opt = document.createElement('option');
     opt.value = id; opt.textContent = theme.name;
     sel.appendChild(opt);
   }
 
+  const applyOptionsTheme = (themeId) => {
+    const accent = accentOverrides[themeId] || null;
+    bmlApplyTheme(themeId, document.documentElement, accent);
+  };
+
   bmlLoadThemeId((themeId) => {
-    bmlApplyTheme(themeId, document.documentElement);
     sel.value = themeId;
+    if (typeof bmlLoadAccentOverrides === 'function') {
+      bmlLoadAccentOverrides((map) => {
+        accentOverrides = map || {};
+        applyOptionsTheme(themeId);
+      });
+    } else {
+      applyOptionsTheme(themeId);
+    }
   });
 
   const perfSlider = document.getElementById('perf-slider');
@@ -1119,7 +1132,7 @@ function initTheme() {
 
   sel.addEventListener('change', () => {
     const themeId = sel.value;
-    bmlApplyTheme(themeId, document.documentElement);
+    applyOptionsTheme(themeId);
     chrome.storage.sync.set({ [BML_THEME_KEY]: themeId, [BML_UI_REV_KEY]: BML_UI_REV });
     // Broadcast to all content scripts
     chrome.tabs.query({}, tabs => {
@@ -1129,6 +1142,19 @@ function initTheme() {
     });
     toast('Theme: ' + (BML_THEMES[themeId]?.name || themeId), 'ok');
   });
+
+  // Pick up accent changes made from the sidebar theme menu
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'sync' || !changes[BML_ACCENT_KEY]) return;
+      if (typeof bmlLoadAccentOverrides === 'function') {
+        bmlLoadAccentOverrides((map) => {
+          accentOverrides = map || {};
+          applyOptionsTheme(sel.value);
+        });
+      }
+    });
+  } catch (_) {}
 }
 
 /* ══════════════════════════════════════════════════

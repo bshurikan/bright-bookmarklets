@@ -146,6 +146,7 @@
   let sidebarOpen = false;
   let currentTheme = BML_DEFAULT_THEME;
   let currentPerf = typeof BML_DEFAULT_PERF !== 'undefined' ? BML_DEFAULT_PERF : 'balanced';
+  let accentOverrides = {}; // { [themeId]: '#rrggbb' }
   let modalMode = null; // { type: 'group'|'item', groupId?, itemId? }
   let dragState = null;
 
@@ -212,12 +213,20 @@
 #bml-panel .bml-sky-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bml-header,#bml-search-wrap,#bml-groups,#bml-footer,#bml-toast{position:relative;z-index:1}
 #bml-header{padding:16px 16px 12px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:8px;flex-shrink:0;background:transparent;position:relative;z-index:5}
-#bml-theme-menu{position:absolute;top:52px;right:16px;min-width:150px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow);padding:6px;display:none;flex-direction:column;gap:2px;z-index:20}
+#bml-theme-menu{position:absolute;top:52px;right:16px;min-width:168px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow);padding:6px;display:none;flex-direction:column;gap:2px;z-index:20}
 #bml-theme-menu.open{display:flex}
 .bml-theme-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;border:1px solid transparent;background:transparent;color:var(--heading,var(--text));-webkit-text-fill-color:var(--heading,var(--text));font-family:inherit;font-size:12.5px;font-weight:600;letter-spacing:-.01em;border-radius:var(--radius-item);cursor:pointer;text-align:left;width:100%;transition:background .15s,border-color .15s}
 .bml-theme-opt:hover{background:var(--accent-softer,var(--raised));border-color:var(--accent-ring,transparent)}
 .bml-theme-opt .bml-theme-check{color:var(--accent-bright,var(--accent));font-size:12px;opacity:0;transition:opacity .15s}
 .bml-theme-opt.active .bml-theme-check{opacity:1}
+.bml-theme-sep{height:1px;background:var(--border-subtle);margin:5px 4px}
+.bml-theme-accent{display:flex;flex-direction:column;gap:6px;padding:6px 8px 4px}
+.bml-theme-accent-label{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.bml-theme-accent-row{display:flex;align-items:center;gap:8px}
+.bml-theme-accent-row input[type=color]{width:28px;height:28px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--input);cursor:pointer}
+.bml-theme-accent-reset{flex:1;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-ctl);background:var(--raised);color:var(--text-muted);font:600 11px/1.2 inherit;cursor:pointer}
+.bml-theme-accent-reset:hover{background:var(--hover);color:var(--text);border-color:var(--border-strong)}
+.bml-theme-accent-reset:disabled{opacity:.45;cursor:default}
 #bml-logo{width:28px;height:28px;border-radius:0;object-fit:contain;display:block;flex-shrink:0;box-shadow:var(--logo-glow,none)}
 #bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;min-width:0;line-height:1.2;color:var(--title-color,var(--heading,#eef2f8));-webkit-text-fill-color:var(--title-fill,var(--title-color,var(--heading,#eef2f8)));background-color:transparent;background-image:var(--title-bg,none);background-repeat:no-repeat;-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box);text-shadow:none;filter:none;-webkit-text-stroke:0 transparent}
 /* CR host breaks Aurora gradient-clip titles - force solid white there only */
@@ -388,6 +397,16 @@
     const themeMenu = el('div', { id: 'bml-theme-menu' });
     // Clicks inside the menu never bubble to the panel, so it stays open while cycling themes
     themeMenu.addEventListener('click', (e) => e.stopPropagation());
+    const currentAccentHex = () => {
+      const def = typeof bmlDefaultAccent === 'function' ? bmlDefaultAccent(currentTheme) : '#4fd1c5';
+      const custom = typeof bmlNormalizeHex === 'function' ? bmlNormalizeHex(accentOverrides[currentTheme]) : null;
+      return custom || def;
+    };
+    const isAccentCustom = () => {
+      if (typeof bmlDefaultAccent !== 'function') return false;
+      const custom = typeof bmlNormalizeHex === 'function' ? bmlNormalizeHex(accentOverrides[currentTheme]) : null;
+      return !!(custom && custom !== bmlDefaultAccent(currentTheme));
+    };
     const renderThemeMenu = () => {
       themeMenu.innerHTML = '';
       for (const [id, t] of Object.entries(BML_THEMES)) {
@@ -404,6 +423,44 @@
         }, el('span', {}, t.name), el('span', { class: 'bml-theme-check' }, '✓'));
         themeMenu.appendChild(opt);
       }
+
+      themeMenu.appendChild(el('div', { class: 'bml-theme-sep' }));
+      const accentBox = el('div', { class: 'bml-theme-accent' });
+      accentBox.appendChild(el('div', { class: 'bml-theme-accent-label' }, 'Accent color'));
+      const accentRow = el('div', { class: 'bml-theme-accent-row' });
+      const colorInp = el('input', {
+        type: 'color',
+        title: 'Accent for ' + ((BML_THEMES[currentTheme] && BML_THEMES[currentTheme].name) || currentTheme),
+        value: currentAccentHex(),
+        oninput: (e) => {
+          e.stopPropagation();
+          const hex = typeof bmlNormalizeHex === 'function' ? bmlNormalizeHex(colorInp.value) : colorInp.value;
+          if (!hex) return;
+          if (hex === bmlDefaultAccent(currentTheme)) delete accentOverrides[currentTheme];
+          else accentOverrides[currentTheme] = hex;
+          applyThemeToSidebar();
+          if (typeof bmlSaveAccentOverrides === 'function') bmlSaveAccentOverrides(accentOverrides);
+          resetBtn.disabled = !isAccentCustom();
+        },
+        onclick: (e) => e.stopPropagation()
+      });
+      const resetBtn = el('button', {
+        type: 'button',
+        class: 'bml-theme-accent-reset',
+        title: 'Reset to this theme\'s default accent',
+        onclick: (e) => {
+          e.stopPropagation();
+          delete accentOverrides[currentTheme];
+          colorInp.value = bmlDefaultAccent(currentTheme);
+          applyThemeToSidebar();
+          if (typeof bmlSaveAccentOverrides === 'function') bmlSaveAccentOverrides(accentOverrides);
+          resetBtn.disabled = true;
+        }
+      }, 'Default');
+      resetBtn.disabled = !isAccentCustom();
+      accentRow.append(colorInp, resetBtn);
+      accentBox.appendChild(accentRow);
+      themeMenu.appendChild(accentBox);
     };
     const themeBtn = el('button', {
       id: 'bml-theme-btn',
@@ -1664,13 +1721,23 @@
     return new Promise(res => {
       bmlLoadThemeId((themeId) => {
         currentTheme = themeId;
+        const finish = () => {
+          if (typeof bmlLoadAccentOverrides === 'function') {
+            bmlLoadAccentOverrides((map) => {
+              accentOverrides = map || {};
+              res();
+            });
+          } else {
+            res();
+          }
+        };
         if (typeof bmlLoadPerfLevel === 'function') {
           bmlLoadPerfLevel((perf) => {
             currentPerf = perf;
-            res();
+            finish();
           });
         } else {
-          res();
+          finish();
         }
       });
     });
@@ -1687,7 +1754,11 @@
   function applyThemeToSidebar() {
     const root = document.getElementById('bml-root');
     if (!root?.shadowRoot) return;
+    const accentHex = accentOverrides[currentTheme] || null;
     const theme = BML_THEMES[currentTheme] || BML_THEMES[BML_DEFAULT_THEME];
+    const vars = typeof bmlResolveThemeVars === 'function'
+      ? bmlResolveThemeVars(currentTheme, accentHex)
+      : theme.vars;
     // Prefer a shadow <style> :host block - some sites CSP-block host style="" props.
     // MUST come AFTER SIDEBAR_CSS: that sheet starts with `:host{all:initial}` which
     // would wipe custom properties if theme vars were injected first (left Oceanic fallbacks).
@@ -1700,7 +1771,7 @@
       root.shadowRoot.appendChild(themeStyle); // keep last so it wins over all:initial
     }
     const perfCfg = (typeof BML_PERF_LEVELS !== 'undefined' && BML_PERF_LEVELS[currentPerf]) || { chromeBlur: '4px', modalBlur: '0px', chromeFilter: 'blur(4px)', modalFilter: 'none' };
-    const decls = Object.entries(theme.vars).map(([k, v]) => `${k}:${v}`).join(';');
+    const decls = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
     // Sidebar chrome stays solid (no glass blur) — Effects slider still controls modal overlays + aurora FPS
     themeStyle.textContent = `:host{${decls};--chrome-blur:0px;--bml-modal-blur:${perfCfg.modalBlur};--bml-chrome-filter:none;--bml-modal-filter:${perfCfg.modalFilter};color-scheme:${theme.colorScheme || 'dark'}}`;
     try {
@@ -1708,9 +1779,9 @@
       if (hostKey) root.setAttribute('data-bml-host', hostKey);
       else root.removeAttribute('data-bml-host');
       root.setAttribute('data-theme', currentTheme);
-      bmlApplyTheme(currentTheme, root);
+      bmlApplyTheme(currentTheme, root, accentHex);
       if (typeof bmlApplyPerfLevel === 'function') bmlApplyPerfLevel(currentPerf, root);
-      if (typeof bmlPublishPageTheme === 'function') bmlPublishPageTheme(currentTheme, currentPerf);
+      if (typeof bmlPublishPageTheme === 'function') bmlPublishPageTheme(currentTheme, currentPerf, accentHex);
     } catch (_) {}
     // Aurora sidebar: full-panel stars + brighter animated curtains in the top band.
     try {
@@ -1737,7 +1808,7 @@
     // Search icon uses inline SVG + currentColor (avoids data: URI CSP issues on CR)
     const searchIcon = root.shadowRoot.getElementById('bml-search-icon');
     if (searchIcon) {
-      searchIcon.style.color = theme.vars['--on-sky-desc'] || theme.vars['--text-muted'] || '#8b97b0';
+      searchIcon.style.color = vars['--on-sky-desc'] || vars['--text-muted'] || '#8b97b0';
     }
     const search = root.shadowRoot.getElementById('bml-search');
     if (search) {
@@ -1800,6 +1871,13 @@
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync' && changes[BML_ACCENT_KEY] && typeof bmlLoadAccentOverrides === 'function') {
+      bmlLoadAccentOverrides((map) => {
+        accentOverrides = map || {};
+        applyThemeToSidebar();
+      });
+      return;
+    }
     if (area !== 'local') return;
     if (changes[BML_HOTKEYS_KEY]) {
       hotkeys = changes[BML_HOTKEYS_KEY].newValue || {};

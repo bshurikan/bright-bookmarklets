@@ -322,8 +322,123 @@ const BML_PERF_LEVELS = {
 };
 const BML_PERF_ORDER = ['minimal', 'balanced', 'full'];
 
+const BML_ACCENT_KEY = 'bml_accent_overrides'; // { [themeId]: '#rrggbb' }
+
 function bmlNormalizePerf(level) {
   return BML_PERF_LEVELS[level] ? level : BML_DEFAULT_PERF;
+}
+
+function bmlNormalizeHex(hex) {
+  if (!hex) return null;
+  let h = String(hex).trim();
+  if (/^#[0-9a-fA-F]{3}$/.test(h)) {
+    h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+  }
+  if (!/^#[0-9a-fA-F]{6}$/.test(h)) return null;
+  return h.toLowerCase();
+}
+
+function bmlHexToRgb(hex) {
+  const h = bmlNormalizeHex(hex);
+  if (!h) return null;
+  return {
+    r: parseInt(h.slice(1, 3), 16),
+    g: parseInt(h.slice(3, 5), 16),
+    b: parseInt(h.slice(5, 7), 16)
+  };
+}
+
+function bmlDefaultAccent(themeId) {
+  const t = BML_THEMES[themeId] || BML_THEMES[BML_DEFAULT_THEME];
+  return bmlNormalizeHex(t.vars['--accent']) || '#4fd1c5';
+}
+
+function bmlOnAccentFor(hex) {
+  const rgb = bmlHexToRgb(hex);
+  if (!rgb) return '#ffffff';
+  const lin = (c) => {
+    c /= 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  const L = 0.2126 * lin(rgb.r) + 0.7152 * lin(rgb.g) + 0.0722 * lin(rgb.b);
+  return L > 0.45 ? '#04141a' : '#ffffff';
+}
+
+function bmlBrightenHex(hex, amount = 0.18) {
+  const rgb = bmlHexToRgb(hex);
+  if (!rgb) return hex;
+  const mix = (c) => Math.min(255, Math.round(c + (255 - c) * amount));
+  const to = (n) => n.toString(16).padStart(2, '0');
+  return '#' + to(mix(rgb.r)) + to(mix(rgb.g)) + to(mix(rgb.b));
+}
+
+/** Theme vars with optional custom accent applied (null/default = theme stock accent). */
+function bmlResolveThemeVars(themeId, accentHex) {
+  const id = BML_THEMES[themeId] ? themeId : BML_DEFAULT_THEME;
+  const base = Object.assign({}, BML_THEMES[id].vars);
+  const custom = bmlNormalizeHex(accentHex);
+  const def = bmlDefaultAccent(id);
+  if (!custom || custom === def) return base;
+
+  const rgb = bmlHexToRgb(custom);
+  const soft = (a) => `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${a})`;
+  const bright = bmlBrightenHex(custom);
+  const to = base['--gradient-to'] || custom;
+
+  base['--accent'] = custom;
+  base['--accent-rgb'] = rgb.r + ', ' + rgb.g + ', ' + rgb.b;
+  base['--accent-soft'] = soft(0.12);
+  base['--accent-softer'] = soft(0.08);
+  base['--accent-ring'] = soft(0.16);
+  base['--accent-border'] = soft(0.35);
+  base['--accent-bright'] = bright;
+  base['--on-accent'] = bmlOnAccentFor(custom);
+  base['--gradient-from'] = custom;
+  base['--btn-primary-bg'] = `linear-gradient(100deg, ${custom}, ${bmlBrightenHex(custom, 0.12)} 55%, ${to})`;
+
+  if (base['--accent-glow'] && base['--accent-glow'] !== 'none') {
+    base['--accent-glow'] = `0 0 14px ${soft(0.14)}`;
+    base['--logo-glow'] = `0 0 0 1px ${soft(0.3)}, 0 0 16px ${soft(0.15)}`;
+    base['--tab-glow'] = `-4px 0 18px rgba(0,0,0,.35), 0 0 0 1px ${soft(0.18)}`;
+    base['--tab-glow-hover'] = `-4px 0 22px ${soft(0.22)}`;
+    base['--btn-primary-glow'] = `0 0 18px ${soft(0.18)}`;
+    base['--btn-primary-glow-hover'] = `0 0 24px ${soft(0.28)}`;
+  }
+  if (id === 'aurora') {
+    base['--on-sky-title'] = bright;
+  }
+  return base;
+}
+
+function bmlLoadAccentOverrides(cb) {
+  try {
+    chrome.storage.sync.get([BML_ACCENT_KEY], (r) => {
+      const raw = r[BML_ACCENT_KEY];
+      const out = {};
+      if (raw && typeof raw === 'object') {
+        for (const [k, v] of Object.entries(raw)) {
+          const hex = bmlNormalizeHex(v);
+          if (hex && BML_THEMES[k] && hex !== bmlDefaultAccent(k)) out[k] = hex;
+        }
+      }
+      cb(out);
+    });
+  } catch (_) {
+    cb({});
+  }
+}
+
+function bmlSaveAccentOverrides(map, cb) {
+  const clean = {};
+  for (const [k, v] of Object.entries(map || {})) {
+    const hex = bmlNormalizeHex(v);
+    if (hex && BML_THEMES[k] && hex !== bmlDefaultAccent(k)) clean[k] = hex;
+  }
+  try {
+    chrome.storage.sync.set({ [BML_ACCENT_KEY]: clean }, () => { if (cb) cb(clean); });
+  } catch (_) {
+    if (cb) cb(clean);
+  }
 }
 
 function bmlApplyPerfLevel(level, el) {
@@ -351,10 +466,10 @@ function bmlLoadPerfLevel(cb) {
 }
 
 // Publish active theme + perf variables onto the host page <html> so bookmarklet modals match
-function bmlPublishPageTheme(themeId, perfLevel) {
+function bmlPublishPageTheme(themeId, perfLevel, accentHex) {
   const id = BML_THEMES[themeId] ? themeId : BML_DEFAULT_THEME;
   const theme = BML_THEMES[id];
-  const v = theme.vars;
+  const v = bmlResolveThemeVars(id, accentHex);
   const perf = BML_PERF_LEVELS[bmlNormalizePerf(perfLevel)];
   const docEl = document.documentElement;
   if (!docEl || !docEl.style) return;
@@ -383,11 +498,12 @@ function bmlPublishPageTheme(themeId, perfLevel) {
   docEl.setAttribute('data-bml-theme', id);
 }
 
-// Apply theme CSS variables to a DOM element
-function bmlApplyTheme(themeId, el) {
+// Apply theme CSS variables to a DOM element (optional accentHex override)
+function bmlApplyTheme(themeId, el, accentHex) {
   const id = BML_THEMES[themeId] ? themeId : BML_DEFAULT_THEME;
   const theme = BML_THEMES[id];
-  for (const [k, v] of Object.entries(theme.vars)) {
+  const vars = bmlResolveThemeVars(id, accentHex);
+  for (const [k, v] of Object.entries(vars)) {
     el.style.setProperty(k, v);
   }
   if (el instanceof Element) {
