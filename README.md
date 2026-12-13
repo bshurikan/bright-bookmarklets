@@ -4,7 +4,7 @@
 
 # Bright Bookmarklets
 
-**Version:** 1.3.4 (MV3)  
+**Version:** 1.3.10 (MV3)  
 **Status:** Working Aurora-styled sidebar extension for Brightspace utility bookmarklets.
 
 A Chrome/Edge Manifest V3 extension that runs curated JS bookmarklets from a page sidebar: multi-hop navigation handoffs, hotkeys 1-9, URL-root gating, and JSON import/export (linked-file refresh + GitHub library sync).

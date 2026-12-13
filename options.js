@@ -1198,6 +1198,7 @@ chrome.storage.sync.get([ROOTS_KEY, GROUPS_KEY], r => {
 initEmojiPicker('new-group-emoji-btn', 'new-group-emoji-dropdown', () => selectedGroupEmoji, (e) => { selectedGroupEmoji = e; });
 initEmojiPicker('new-bml-group-emoji-btn', 'new-bml-group-emoji-dropdown', () => selectedBmlGroupEmoji, (e) => { selectedBmlGroupEmoji = e; });
 initTheme();
+updateLinkedBmlStatus();
 
 /* ── Events ── */
 document.getElementById('add-btn').addEventListener('click', () => { const i = document.getElementById('new-root-input'); addRoot(i.value); i.value = ''; });
@@ -1446,6 +1447,7 @@ document.getElementById('save-linked-bml-btn')?.addEventListener('click', async 
     await writable.write(JSON.stringify(payload, null, 2) + '\n');
     await writable.close();
     toast('✓ Saved to ' + (handle.name || 'bookmarklets.json'), 'ok');
+    updateLinkedBmlStatus();
   } catch (err) {
     if (err?.name !== 'AbortError') {
       toast('Save failed: ' + (err?.message || err), 'err');
@@ -1454,6 +1456,35 @@ document.getElementById('save-linked-bml-btn')?.addEventListener('click', async 
     btn.disabled = false;
   }
 });
+
+async function updateLinkedBmlStatus() {
+  const el = document.getElementById('linked-bml-status');
+  if (!el) return;
+  try {
+    const handle = await bmlGetFileHandle();
+    if (!handle || !bmlIsFileHandle(handle)) {
+      el.textContent = 'No local file linked. Use Relink… or Import to choose bookmarklets.json.';
+      return;
+    }
+    const meta = await new Promise(resolve => {
+      chrome.storage.local.get('bml_linked_file', r => resolve(r.bml_linked_file || null));
+    });
+    const name = (meta && meta.name) || handle.name || 'bookmarklets.json';
+    let quizHint = '';
+    try {
+      const allowed = await bmlEnsureFilePermission(handle, 'read');
+      if (allowed) {
+        const text = await (await handle.getFile()).text();
+        if (/API_VER\s*=\s*['"]1\.81['"]/.test(text)) quizHint = ' · Quiz Settings API 1.81';
+        else if (/api\/le\/1\.75\//.test(text) && /bulk-quiz-settings|Quiz Settings/.test(text)) quizHint = ' · Quiz Settings still on API 1.75';
+      }
+    } catch (_) {}
+    const when = meta && meta.linkedAt ? (' · linked ' + new Date(meta.linkedAt).toLocaleString()) : '';
+    el.textContent = 'Linked: ' + name + when + quizHint;
+  } catch (err) {
+    el.textContent = 'Linked file status unavailable.';
+  }
+}
 
 document.getElementById('refresh-bml-btn').addEventListener('click', async () => {
   const btn = document.getElementById('refresh-bml-btn');
@@ -1467,6 +1498,7 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
         const name = handle.name || file.name || 'bookmarklets.json';
         const payload = bmlParseBookmarkletsJson(await file.text());
         await applyRefreshPayload(payload, name);
+        updateLinkedBmlStatus();
         return;
       }
     }
@@ -1485,6 +1517,7 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
               renderBmlGroups();
               broadcastRootsUpdate();
               toast('✓ Refreshed from ' + (res.name || 'linked file'), 'ok');
+              updateLinkedBmlStatus();
             });
           });
           return;
@@ -1501,9 +1534,40 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
     const name = picked.name || file.name || 'bookmarklets.json';
     const payload = bmlParseBookmarkletsJson(await file.text());
     await applyRefreshPayload(payload, name);
+    updateLinkedBmlStatus();
   } catch (err) {
     if (err?.name === 'AbortError') return;
     toast('Refresh failed: ' + (err.message || String(err)), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('relink-bml-btn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('relink-bml-btn');
+  btn.disabled = true;
+  try {
+    if (typeof showOpenFilePicker !== 'function') {
+      toast('File System Access not supported here - use Import bookmarklets instead', 'err');
+      return;
+    }
+    toast('Choose the bookmarklets.json to link…', '');
+    const [picked] = await showOpenFilePicker(BML_OPEN_PICKER_OPTS);
+    await bmlStoreFileHandle(picked);
+    const allowed = await bmlEnsureFilePermission(picked, 'read');
+    if (!allowed) {
+      toast('Read permission was not granted', 'err');
+      return;
+    }
+    const file = await picked.getFile();
+    const name = picked.name || file.name || 'bookmarklets.json';
+    const payload = bmlParseBookmarkletsJson(await file.text());
+    await applyRefreshPayload(payload, name);
+    updateLinkedBmlStatus();
+    toast('✓ Relinked and loaded ' + name, 'ok');
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+    toast('Relink failed: ' + (err.message || String(err)), 'err');
   } finally {
     btn.disabled = false;
   }
