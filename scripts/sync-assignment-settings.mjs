@@ -23,10 +23,10 @@ group.items[idx] = {
   emoji: prev.emoji || '📥',
   bg: prev.bg || '#1a2433',
   description:
-    'Create and bulk-edit Brightspace Assignments (institutionally: Dropbox folders): numbered series, after-end visibility, and date shifts.',
+    'Create and bulk-edit Dropbox folders: numbered series, grade item linking, group assignments, after-end visibility, and date shifts.',
   notes:
     'Run on any page inside a course. Create dropbox folders with a Grade Item Generator-style series/rows UI (even when none exist), ' +
-    'and bulk-edit after-end visibility or shift Start / Due / End dates via the LE Dropbox API (GET-then-PUT). ' +
+    'link existing grade items, set group vs individual submission (group category), and bulk-edit after-end visibility or shift Start / Due / End dates via the LE Dropbox API (GET-then-PUT). ' +
     'Named Dropbox Settings to match institutional terminology for Brightspace Assignments.',
   config: { code }
 };
