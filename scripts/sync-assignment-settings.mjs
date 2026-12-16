@@ -23,11 +23,11 @@ group.items[idx] = {
   emoji: prev.emoji || '📥',
   bg: prev.bg || '#1a2433',
   description:
-    'Create and bulk-edit Dropbox folders: numbered series, grade items, rubrics, group assignments, after-end visibility, and date shifts.',
+    'Quiz-style Dropbox editor: add draft folders, edit existing cards, then Save Changes (or Close to discard). Reloads the page after a successful save.',
   notes:
-    'Run on any page inside a course. Create dropbox folders with a Grade Item Generator-style series/rows UI (even when none exist), ' +
-    'link existing grade items and rubrics, set group vs individual submission (group category), and bulk-edit after-end visibility or shift Start / Due / End dates. ' +
-    'Rubric linking uses LE 1.100+ associations API (Add to Dropbox activity). Named Dropbox Settings to match institutional terminology for Brightspace Assignments.',
+    'Run on any page inside a course. Existing dropbox folders appear as editable cards (expand to set name, score, submission, grade, group, rubric, category). ' +
+    'Quick add / New folder create local drafts until you click Save Changes. Close discards unsaved drafts and edits. ' +
+    'Rubrics are discovered from the course Rubrics list page and linked via LE 1.100+ associations API. Named Dropbox Settings to match institutional terminology for Brightspace Assignments.',
   config: { code }
 };
 
