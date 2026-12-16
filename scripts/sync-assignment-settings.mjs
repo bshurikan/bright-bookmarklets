@@ -6,33 +6,30 @@ const saves = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(saves, '..');
 const code = 'javascript:' + readFileSync(join(root, 'drafts', 'assignment_settings.js'), 'utf8').trim();
 
-const item = {
-  id: 'asgnset1',
-  name: 'Assignment Settings',
-  type: 'script',
-  emoji: '📥',
-  bg: '#1a2433',
-  description: 'Bulk-edit Brightspace Assignments (Dropbox folders): after-end visibility and optional date shifts.',
-  notes:
-    'Run on any page inside a course. Lists assignment (dropbox) folders, lets you select folders, set After end ' +
-    '(submission restricted vs access restricted), and optionally shift Start / Due / End by ±N days via the LE Dropbox API. ' +
-    'Uses GET-then-PUT so other folder settings are preserved.',
-  config: { code }
-};
-
 const p = join(saves, 'bookmarklets.json');
 const data = JSON.parse(readFileSync(p, 'utf8'));
 const group = data.groups.find(g => g.id === 'grp-course-misc') || data.groups.find(g => /misc/i.test(g.name));
 if (!group) throw new Error('Course Misc group not found');
 
-const idx = group.items.findIndex(i => i.id === item.id || i.name === item.name);
-if (idx >= 0) group.items[idx] = { ...group.items[idx], ...item };
-else {
-  // Place near Discussion After End Visibility when present
-  const after = group.items.findIndex(i => /Discussion After End/i.test(i.name));
-  if (after >= 0) group.items.splice(after + 1, 0, item);
-  else group.items.push(item);
-}
+const idx = group.items.findIndex(i => i.id === 'asgnset1' || /^(Assignment|Dropbox) Settings$/i.test(i.name));
+if (idx < 0) throw new Error('Dropbox Settings item not found');
+
+const prev = group.items[idx];
+group.items[idx] = {
+  ...prev,
+  id: 'asgnset1',
+  name: 'Dropbox Settings',
+  type: 'script',
+  emoji: prev.emoji || '📥',
+  bg: prev.bg || '#1a2433',
+  description:
+    'Create and bulk-edit Brightspace Assignments (institutionally: Dropbox folders): numbered series, after-end visibility, and date shifts.',
+  notes:
+    'Run on any page inside a course. Create dropbox folders with a Grade Item Generator-style series/rows UI (even when none exist), ' +
+    'and bulk-edit after-end visibility or shift Start / Due / End dates via the LE Dropbox API (GET-then-PUT). ' +
+    'Named Dropbox Settings to match institutional terminology for Brightspace Assignments.',
+  config: { code }
+};
 
 writeFileSync(p, JSON.stringify(data, null, 2) + '\n');
 for (const dest of [
