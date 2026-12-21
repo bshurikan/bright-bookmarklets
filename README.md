@@ -4,7 +4,7 @@
 
 # Bright Bookmarklets
 
-**Version:** 1.3.10 (MV3)  
+**Version:** 1.3.18 (MV3)  
 **Status:** Working Aurora-styled sidebar extension for Brightspace utility bookmarklets.
 
 A Chrome/Edge Manifest V3 extension that runs curated JS bookmarklets from a page sidebar: multi-hop navigation handoffs, hotkeys 1-9, URL-root gating, and JSON import/export (linked-file refresh + GitHub library sync).
@@ -25,7 +25,9 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 | **JSON sync** | Import / Export / Refresh from a linked `bookmarklets.json` |
 | **GitHub library** | One-click pull of `bookmarklets.json` from this repo; daily background check |
 | **Themes** | Aurora (default), Oceanic, Midnight, Light - shared across sidebar, popup, options |
-| **Prefs bridge** | Durable prefs for Map Course / Import Shared Modules via `chrome.storage` |
+| **Prefs bridge** | Durable prefs for Map Course / Import Shared Modules / SharePoint search via `chrome.storage` |
+| **CourseLink Navigator** | Live course search, favorites, and batch open. `Ctrl+Shift+Alt+F` |
+| **SharePoint Course Search** | CDD folder search from CourseLink or SharePoint. `Ctrl+Shift+Alt+Z` |
 
 ---
 
@@ -34,7 +36,7 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 1. Chrome → `chrome://extensions` → **Developer mode**
 2. **Load unpacked** → select this repo folder
 3. Open **Settings** from the toolbar popup
-4. Add your Brightspace host under **URL Roots** (e.g. `courselink.uoguelph.ca`)
+4. Add your Brightspace host under **URL Roots** (e.g. `courselink.uoguelph.ca`). Library updates also add `uoguelphca.sharepoint.com` when it is missing.
 5. Open a matching course page → use the right-edge tab to open the sidebar
 6. Run a bookmarklet, or pin hotkeys 1-9 under **Settings → Bookmarklets**
 
@@ -90,9 +92,11 @@ Navigation races (click-then-wait on unload) are documented in `.cursor/rules/bo
 
 ```
 bright-bookmarklets/
-  manifest.json          # MV3 extension manifest (v1.3.4)
+  manifest.json          # MV3 extension manifest (v1.3.18)
   background.js          # scripting + hop orchestration + sync alarms
   content.js             # sidebar (shadow DOM) + root matching
+  course-nav.js          # CourseLink Navigator overlay
+  course-nav-api.js      # CourseLink LP lookups for the navigator
   themes.js              # Aurora / Oceanic / Midnight / Light
   storage.js             # chrome.storage helpers
   bookmarklets.json      # shipped bookmarklet library
@@ -130,6 +134,7 @@ Group: **Courselink Utilities** (names reflect local ops; edit freely in Setting
 | **Rubric Fill from HTML** | Pick a source rubric table, then create/open a rubric and fill structure + text |
 | **Rubric Points** | Edit Points / Custom Points (and overall %) on a rubric Edit Structure page |
 | **Discussion After End** | Modal: pick dated discussion topics and set After end to submission or access restricted (LE API) |
+| **Course Search** | SharePoint CDD folder search with normalized course codes, history, and pins |
 
 See also [`docs/brightspace-le-api.md`](docs/brightspace-le-api.md) for the same-session Valence/LE API inventory (quizzes, dropbox, content, grades, …).
 

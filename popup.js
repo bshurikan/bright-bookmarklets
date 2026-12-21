@@ -110,6 +110,11 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   });
 });
 
+document.getElementById('open-nav').addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'BML_OPEN_COURSE_NAV' });
+  window.close();
+});
+
 document.getElementById('open-settings').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
 });

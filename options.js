@@ -1290,6 +1290,9 @@ document.getElementById('clear-bml-btn').addEventListener('click', () => {
 document.getElementById('open-shortcuts-btn').addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'OPEN_SHORTCUTS_PAGE' });
 });
+document.getElementById('open-nav-shortcuts-btn')?.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'OPEN_SHORTCUTS_PAGE' });
+});
 
 /* ── Export / Import bookmarklets ── */
 document.getElementById('export-bml-btn').addEventListener('click', () => {

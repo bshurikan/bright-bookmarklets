@@ -117,6 +117,34 @@ function bmlParseBookmarkletsJson(text) {
   };
 }
 
+/** Add library roots that are not already in Global URL Roots. Never removes user roots. */
+function bmlMergeLibraryRoots(roots) {
+  return new Promise(resolve => {
+    const incoming = Array.isArray(roots) ? roots.map(String).map(s => s.trim()).filter(Boolean) : [];
+    if (!incoming.length) {
+      resolve({ merged: false });
+      return;
+    }
+    chrome.storage.sync.get(['bml_roots'], r => {
+      const current = Array.isArray(r.bml_roots) ? r.bml_roots.slice() : [];
+      let merged = false;
+      for (const root of incoming) {
+        if (!current.includes(root)) {
+          current.push(root);
+          merged = true;
+        }
+      }
+      if (!merged) {
+        resolve({ merged: false });
+        return;
+      }
+      chrome.storage.sync.set({ bml_roots: current }, () => {
+        resolve({ merged: true, error: chrome.runtime.lastError || null });
+      });
+    });
+  });
+}
+
 /** Seed Global URL Roots / URL groups from library JSON when storage is empty. */
 function bmlSeedUrlConfigIfEmpty(roots, urlGroups) {
   return new Promise(resolve => {
@@ -179,9 +207,11 @@ function bmlApplyBookmarkletsPayload(payload) {
             resolve({ name: fileName });
           });
         };
-        // First installs (empty roots) pick up Global URL Roots from the JSON.
+        // First installs pick up Global URL Roots; later library updates add any new roots.
         bmlSeedUrlConfigIfEmpty(payload.roots, payload.urlGroups)
           .catch(() => ({ seededRoots: false }))
+          .then(() => bmlMergeLibraryRoots(payload.roots))
+          .catch(() => ({ merged: false }))
           .then(finish);
       });
     });

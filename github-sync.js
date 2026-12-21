@@ -259,11 +259,12 @@ async function bmlSeedBundledBookmarkletsIfEmpty() {
 
   // Always try to seed Global URL Roots when empty (even if bookmarklets already exist).
   const rootSeed = await bmlSeedUrlConfigIfEmpty(payload.roots, payload.urlGroups);
+  const rootMerge = await bmlMergeLibraryRoots(payload.roots);
 
   if (existing?.groups?.length) {
     return {
       seeded: false,
-      seededRoots: !!rootSeed?.seededRoots,
+      seededRoots: !!rootSeed?.seededRoots || !!rootMerge?.merged,
       seededUrlGroups: !!rootSeed?.seededGroups,
       groupCount: existing.groups.length
     };

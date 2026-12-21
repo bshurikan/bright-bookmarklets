@@ -13,7 +13,7 @@
 //                                        return { __bmlResumeCaller, __bmlStash } to continue here
 //   { __bmlRunInFrame: true, __bmlFrameUrlIncludes?, __bmlCode? } → run in matching child iframe
 
-importScripts('storage.js', 'file-link.js', 'github-sync.js', 'extension-update.js');
+importScripts('storage.js', 'file-link.js', 'github-sync.js', 'extension-update.js', 'course-nav-api.js');
 
 function openFileBridge(op) {
   const url = chrome.runtime.getURL('file-bridge.html?op=' + encodeURIComponent(op || 'import'));
@@ -625,7 +625,29 @@ function runHotkeySlot(slot) {
   });
 }
 
+async function bmlOpenCourseNavOnActiveTab(toggle) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id) return;
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: 'BML_OPEN_COURSE_NAV', toggle: !!toggle });
+    return;
+  } catch (_) {}
+  const origin = await bmlNavResolveOrigin(tab.url);
+  const fallback = await chrome.tabs.create({ url: origin.replace(/\/$/, '') + '/d2l/home', active: true });
+  if (!fallback?.id) return;
+  await bmlNavWaitTabComplete(fallback.id, 20000);
+  try {
+    await chrome.tabs.sendMessage(fallback.id, { type: 'BML_OPEN_COURSE_NAV' });
+  } catch (e) {
+    console.warn('[Bookmarklets] Navigator could not open on this page:', e);
+  }
+}
+
 chrome.commands.onCommand.addListener((command) => {
+  if (command === 'open-course-nav') {
+    bmlOpenCourseNavOnActiveTab(true).catch(e => console.error('[Bookmarklets] Navigator hotkey failed:', e));
+    return;
+  }
   const m = /^run-bookmarklet-(\d)$/.exec(command);
   if (m) runHotkeySlot(m[1]);
 });
@@ -667,6 +689,55 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       };
       chrome.tabs.onUpdated.addListener(listener);
     });
+    return true;
+  }
+
+  if (msg.type === 'BML_OPEN_COURSE_NAV') {
+    bmlOpenCourseNavOnActiveTab(!!msg.toggle)
+      .then(() => sendResponse({ ok: true }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_NAV_SEARCH') {
+    bmlNavSearch(msg.query, msg.hintUrl)
+      .then(res => sendResponse({ ok: true, ...res }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_NAV_RESOLVE') {
+    bmlNavResolveOus(msg.lines || [], msg.hintUrl)
+      .then(res => sendResponse({ ok: true, ...res }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_NAV_OPEN') {
+    bmlNavOpenUrls(msg)
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_NAV_CLOSE_CL') {
+    bmlNavCloseCourseLinkTabs(msg.origin)
+      .then(res => sendResponse(res))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_NAV_SAVE_ALIAS') {
+    bmlNavSaveAlias(msg.alias, msg.ou)
+      .then(aliases => sendResponse({ ok: true, aliases }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
+  if (msg.type === 'BML_NAV_WHOAMI') {
+    bmlNavWhoami(msg.hintUrl)
+      .then(res => sendResponse({ ok: true, ...res }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
     return true;
   }
 

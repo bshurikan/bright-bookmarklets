@@ -38,6 +38,7 @@
 
   const BML_MAP_PREFS_KEY = 'bml_map_course_prefs';
   const BML_ISM_PREFS_KEY = 'bml_import_shared_modules_prefs';
+  const BML_SP_SEARCH_KEY = 'bml_sharepoint_course_search';
 
   window.addEventListener('message', (e) => {
     if (e.source !== window) return;
@@ -81,11 +82,27 @@
           prefs: r[BML_ISM_PREFS_KEY] || null
         }, '*');
       });
+      return;
+    }
+
+    if (data.type === 'BML_SP_SEARCH_SAVE' && data.prefs && typeof data.prefs === 'object') {
+      chrome.storage.local.set({ [BML_SP_SEARCH_KEY]: data.prefs });
+      try { localStorage.setItem(BML_SP_SEARCH_KEY, JSON.stringify(data.prefs)); } catch (_) {}
+      return;
+    }
+    if (data.type === 'BML_SP_SEARCH_LOAD' && data.requestId) {
+      chrome.storage.local.get(BML_SP_SEARCH_KEY, (r) => {
+        window.postMessage({
+          type: 'BML_SP_SEARCH_LOADED',
+          requestId: data.requestId,
+          prefs: r[BML_SP_SEARCH_KEY] || null
+        }, '*');
+      });
     }
   });
 
   // Rehydrate site localStorage from extension copy after cache clears
-  chrome.storage.local.get([BML_MAP_PREFS_KEY, BML_ISM_PREFS_KEY], (r) => {
+  chrome.storage.local.get([BML_MAP_PREFS_KEY, BML_ISM_PREFS_KEY, BML_SP_SEARCH_KEY], (r) => {
     const mapPrefs = r[BML_MAP_PREFS_KEY];
     if (mapPrefs && typeof mapPrefs === 'object') {
       try { localStorage.setItem(BML_MAP_PREFS_KEY, JSON.stringify(mapPrefs)); } catch (_) {}
@@ -93,6 +110,10 @@
     const ismPrefs = r[BML_ISM_PREFS_KEY];
     if (ismPrefs && typeof ismPrefs === 'object') {
       try { localStorage.setItem(BML_ISM_PREFS_KEY, JSON.stringify(ismPrefs)); } catch (_) {}
+    }
+    const spPrefs = r[BML_SP_SEARCH_KEY];
+    if (spPrefs && typeof spPrefs === 'object') {
+      try { localStorage.setItem(BML_SP_SEARCH_KEY, JSON.stringify(spPrefs)); } catch (_) {}
     }
   });
 
@@ -231,9 +252,9 @@
 #bml-title{font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;min-width:0;line-height:1.2;color:var(--title-color,var(--heading,#eef2f8));-webkit-text-fill-color:var(--title-fill,var(--title-color,var(--heading,#eef2f8)));background-color:transparent;background-image:var(--title-bg,none);background-repeat:no-repeat;-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box);text-shadow:none;filter:none;-webkit-text-stroke:0 transparent}
 /* CR host breaks Aurora gradient-clip titles - force solid white there only */
 :host([data-bml-host="cr"]) #bml-title{color:#ffffff;-webkit-text-fill-color:#ffffff;background:none;background-image:none;-webkit-background-clip:border-box;background-clip:border-box}
-#bml-theme-btn,#bml-add-group-btn,#bml-settings-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));-webkit-text-fill-color:currentColor;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
-#bml-theme-btn:hover,#bml-add-group-btn:hover,#bml-settings-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
-#bml-theme-btn,#bml-settings-btn{font-size:13px}
+#bml-theme-btn,#bml-add-group-btn,#bml-settings-btn,#bml-nav-btn{width:26px;height:26px;background:var(--accent-soft,var(--hover));border:1px solid var(--accent-border,var(--border-strong));border-radius:var(--radius-ctl);color:var(--accent-bright,var(--accent));-webkit-text-fill-color:currentColor;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;transition:background .15s,box-shadow .15s;flex-shrink:0}
+#bml-theme-btn:hover,#bml-add-group-btn:hover,#bml-settings-btn:hover,#bml-nav-btn:hover{background:var(--accent-softer,var(--active));box-shadow:var(--accent-glow,none)}
+#bml-theme-btn,#bml-settings-btn,#bml-nav-btn{font-size:13px}
 #bml-settings-btn.update{color:var(--accent-bright,var(--accent));border-color:var(--accent-border,var(--accent));box-shadow:var(--accent-glow,none)}
 #bml-search-wrap{padding:10px 12px 0;flex-shrink:0;display:flex;align-items:center;gap:6px}
 #bml-search-field{position:relative;display:block;flex:1;min-width:0}
@@ -473,6 +494,14 @@
     }, '🌙');
     panel.addEventListener('click', () => themeMenu.classList.remove('open'));
 
+    const navBtn = el('button', {
+      id: 'bml-nav-btn',
+      title: 'CourseLink Navigator (Ctrl+Shift+Alt+F)',
+      onclick: (e) => {
+        e.stopPropagation();
+        document.dispatchEvent(new CustomEvent('bml-open-course-nav'));
+      }
+    }, '🧭');
     const settingsBtn = el('button', {
       id: 'bml-settings-btn',
       title: 'Settings',
@@ -486,7 +515,7 @@
       title: 'Add group',
       onclick: () => openGroupModal(null)
     }, '+');
-    header.append(logo, title, themeBtn, settingsBtn, addGroupBtn, themeMenu);
+    header.append(logo, title, themeBtn, navBtn, settingsBtn, addGroupBtn, themeMenu);
 
     // Search (inline SVG icon - CR host CSP can block data: background-image icons)
     const searchWrap = el('div', { id: 'bml-search-wrap' });
@@ -1878,6 +1907,10 @@
       });
       return;
     }
+    if (area === 'sync' && (changes.bml_roots || changes.bml_url_groups)) {
+      getAllRoots(allRoots => showSidebarIfAllowed(allRoots));
+      return;
+    }
     if (area !== 'local') return;
     if (changes[BML_HOTKEYS_KEY]) {
       hotkeys = changes[BML_HOTKEYS_KEY].newValue || {};
@@ -1918,6 +1951,21 @@
       callback(allRoots);
     });
   }
+
+  /* ─── SharePoint Course Search hotkey ───────────────────────────── */
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey && e.shiftKey && e.altKey)) return;
+    if (!(e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z')) return;
+    if (!document.getElementById('bml-root')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const item = typeof bmlFindItemById === 'function' ? bmlFindItemById(data, 'spsearch1') : null;
+    if (!item) {
+      showToast('Refresh the library to load SharePoint Course Search', 'error');
+      return;
+    }
+    executeItem(item);
+  }, true);
 
   /* ─── Init ───────────────────────────────────────────────────────── */
   Promise.all([loadData(), loadTheme()]).then(() => {

@@ -15,6 +15,8 @@ const ALLOWLIST = [
   'background.js',
   'bookmarklets.json',
   'content.js',
+  'course-nav-api.js',
+  'course-nav.js',
   'extension-update.js',
   'file-bridge.html',
   'file-bridge.js',
