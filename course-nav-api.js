@@ -389,6 +389,7 @@ function bmlNavNormCourse(raw, extra = {}) {
   const isActive = raw.IsActive ?? raw.Access?.IsActive ?? extra.isActive;
   const lastAccessed = raw.Access?.LastAccessed || extra.lastAccessed || '';
   const semester = raw.Semester?.Name || raw.Semester?.Code || extra.semester || '';
+  const startDate = raw.StartDate || raw.OrgUnit?.StartDate || extra.startDate || '';
   return {
     id,
     name: String(name || ''),
@@ -398,6 +399,7 @@ function bmlNavNormCourse(raw, extra = {}) {
     isActive: isActive !== false,
     lastAccessed,
     semester,
+    startDate: startDate ? String(startDate) : '',
     alias: extra.alias || ''
   };
 }
@@ -423,7 +425,7 @@ async function bmlNavGetByOu(origin, ver, ou) {
     const ouInfo = await bmlNavApiGet(origin, '/d2l/api/lp/' + ver + '/orgstructure/' + id);
     return bmlNavNormCourse(ouInfo);
   } catch (e) {
-    if (e.status === 404) return { id, name: 'OU ' + id, code: '', typeName: '', typeId: '', isActive: true, lastAccessed: '', semester: '', alias: '', missing: true };
+    if (e.status === 404) return { id, name: 'OU ' + id, code: '', typeName: '', typeId: '', isActive: true, lastAccessed: '', semester: '', startDate: '', alias: '', missing: true };
     throw e;
   }
 }
@@ -495,17 +497,36 @@ function bmlNavCachedCoursesForQuery(origin, parsed) {
   if (parsed.subject && parsed.number) {
     keys.push(bmlNavNeedleKey(origin, 'code', parsed.subject + '_' + parsed.number));
     keys.push(bmlNavNeedleKey(origin, 'name', parsed.subject + '*' + parsed.number));
-    keys.push(bmlNavNeedleKey(origin, 'query', parsed.subject + '_' + parsed.number));
+    keys.push(bmlNavNeedleKey(origin, 'query', bmlNavRecentQueryNeedle(parsed.subject + '_' + parsed.number)));
+    if (parsed.raw && parsed.raw !== parsed.subject + '*' + parsed.number) {
+      keys.push(bmlNavNeedleKey(origin, 'name', parsed.raw));
+    }
   } else if (parsed.number) {
     keys.push(bmlNavNeedleKey(origin, 'code', parsed.number));
-    keys.push(bmlNavNeedleKey(origin, 'query', parsed.number));
+    keys.push(bmlNavNeedleKey(origin, 'query', bmlNavRecentQueryNeedle(parsed.number)));
+    keys.push(bmlNavNeedleKey(origin, 'name', parsed.number));
+  } else if (parsed.subject) {
+    keys.push(bmlNavNeedleKey(origin, 'code', parsed.subject));
+    keys.push(bmlNavNeedleKey(origin, 'name', parsed.subject));
+    keys.push(bmlNavNeedleKey(origin, 'query', bmlNavRecentQueryNeedle(parsed.raw || parsed.subject)));
+    if (parsed.raw && parsed.raw.toUpperCase() !== parsed.subject) {
+      keys.push(bmlNavNeedleKey(origin, 'name', parsed.raw));
+    }
+  } else {
+    const joined = parsed.tokens.join(' ');
+    const compact = parsed.tokens.join('_');
+    if (parsed.raw || joined) keys.push(bmlNavNeedleKey(origin, 'name', parsed.raw || joined));
+    if (compact) keys.push(bmlNavNeedleKey(origin, 'code', compact));
+    if (parsed.raw || joined) keys.push(bmlNavNeedleKey(origin, 'query', bmlNavRecentQueryNeedle(parsed.raw || joined)));
   }
+  const digitToken = parsed.tokens.find(t => /^\d{5,}$/.test(t));
+  if (digitToken) keys.push(bmlNavNeedleKey(origin, 'code', digitToken));
   const map = new Map();
-  let complete = false;
+  let complete = keys.length > 0;
   for (const key of keys) {
     const hit = bmlNavCacheGet(key);
+    if (!hit || !hit.complete) complete = false;
     if (!hit) continue;
-    if (hit.complete) complete = true;
     for (const course of hit.courses) {
       if (course?.id) map.set(course.id, course);
     }
@@ -577,13 +598,39 @@ function bmlNavSemesterRank(course) {
   const code = bmlNavCourseSemesterCode(course);
   if (!code) return -1;
   const year = parseInt(code.slice(1), 10);
-  // User order within a year: S, then W, then F. Newer years first.
-  const term = code[0] === 'S' ? 3 : code[0] === 'W' ? 2 : 1;
+  // Latest term first within a calendar year: F, then S, then W. Newer years first.
+  const term = code[0] === 'F' ? 3 : code[0] === 'S' ? 2 : 1;
   return year * 10 + term;
+}
+
+function bmlNavStartTime(course) {
+  const t = Date.parse(course?.startDate || '');
+  return Number.isFinite(t) ? t : 0;
+}
+
+function bmlNavRecentStartIso(months = 18) {
+  const start = new Date();
+  start.setMonth(start.getMonth() - months);
+  return start.toISOString();
+}
+
+function bmlNavRecentQueryNeedle(needle) {
+  return String(needle || '') + '|since:' + bmlNavRecentStartIso().slice(0, 10);
 }
 
 function bmlNavCourseSemesterCode(course) {
   return bmlNavSemesterCodeFromText([course?.code, course?.name, course?.semester].join(' '));
+}
+
+function bmlNavCourseHay(course) {
+  return bmlNavNormText([course?.code, course?.name, course?.semester].join(' '));
+}
+
+function bmlNavIsDistanceOffering(course) {
+  const hay = bmlNavCourseHay(course);
+  // DE / DE01 and OLP offerings are the distance courses this navigator is for.
+  // DEV is a separate sandbox prefix and should not count as DE.
+  return /(?:^|[^A-Z])(?:OLP|DE\d{0,2})(?:[^A-Z]|$)/.test(hay);
 }
 
 function bmlNavMatchScore(course, tokens, query, aliases) {
@@ -634,6 +681,10 @@ function bmlNavSortResults(results, tokens, query, aliases) {
     const sb = bmlNavMatchScore(b, tokens, query, aliases);
     const tierDiff = bmlNavMatchTier(sb) - bmlNavMatchTier(sa);
     if (tierDiff) return tierDiff;
+    const distDiff = Number(bmlNavIsDistanceOffering(b)) - Number(bmlNavIsDistanceOffering(a));
+    if (distDiff) return distDiff;
+    const startDiff = bmlNavStartTime(b) - bmlNavStartTime(a);
+    if (startDiff && bmlNavStartTime(a) && bmlNavStartTime(b)) return startDiff;
     const semDiff = bmlNavSemesterRank(b) - bmlNavSemesterRank(a);
     if (semDiff) return semDiff;
     if (sb !== sa) return sb - sa;
@@ -711,7 +762,7 @@ function bmlNavFilterSort(courses, parsed, aliases) {
   const tokens = parsed.tokens;
   let results = (courses || []).filter(c => bmlNavMatchesTokens(c, tokens, aliases, q) || c.id === q);
   results = bmlNavSortResults(results, tokens, q, aliases);
-  return results.slice(0, 60);
+  return results.slice(0, 80);
 }
 
 async function bmlNavFetchNeedle(origin, ver, courseTypeId, kind, needle, opts = {}) {
@@ -764,9 +815,9 @@ async function bmlNavSearch(query, hintUrl, onPartial) {
   const q = parsed.raw;
   const map = new Map();
   const add = (course) => {
-    if (!course?.id) return;
+    if (!course?.id || course.missing) return;
     const prev = map.get(course.id);
-    map.set(course.id, prev ? { ...prev, ...course, alias: course.alias || prev.alias } : course);
+    map.set(course.id, prev ? { ...prev, ...course, alias: course.alias || prev.alias, startDate: course.startDate || prev.startDate } : course);
   };
   const emit = (more) => {
     if (typeof onPartial !== 'function') return;
@@ -823,42 +874,56 @@ async function bmlNavSearch(query, hintUrl, onPartial) {
 
   const jobs = [];
   const specific = !!(parsed.subject && parsed.number);
+  // Name searches such as CFIEP can have many older cohorts before the current ones.
   const pageOpts = specific
     ? { maxPages: 20, maxItems: 400 }
-    : { maxPages: 6, maxItems: 120 };
+    : { maxPages: 20, maxItems: 400 };
+  const recentStart = bmlNavRecentStartIso();
 
   const onUpdate = (courses) => {
     courses.forEach(add);
     emit(true);
   };
+  const recentOpts = { maxPages: 4, maxItems: 80, startDateBegin: recentStart, onUpdate };
 
   if (specific) {
     const codeNeedle = parsed.subject + '_' + parsed.number;
     const nameNeedle = parsed.subject + '*' + parsed.number;
     // Pull current/recent offerings first, then fill older semesters.
     if (bmlNavVerNum(ver) >= 1.61) {
-      const start = new Date();
-      start.setMonth(start.getMonth() - 10);
       jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'query', codeNeedle, {
         maxPages: 2,
         maxItems: 40,
-        startDateBegin: start.toISOString(),
+        startDateBegin: recentStart,
         onUpdate
       }).catch(() => []));
     }
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', codeNeedle, { ...pageOpts, onUpdate }).catch(() => []));
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', nameNeedle, { ...pageOpts, onUpdate }).catch(() => []));
+    if (q && q !== nameNeedle) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', q, { ...pageOpts, onUpdate }).catch(() => []));
   } else if (parsed.number) {
+    if (bmlNavVerNum(ver) >= 1.61) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'query', parsed.number, recentOpts).catch(() => []));
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', parsed.number, { ...pageOpts, onUpdate }).catch(() => []));
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', parsed.number, { ...pageOpts, onUpdate }).catch(() => []));
   } else if (parsed.subject) {
+    // CourseLink lists older offerings first, so ask for recent matches before paging the full name search.
+    if (bmlNavVerNum(ver) >= 1.61) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'query', q || parsed.subject, recentOpts).catch(() => []));
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', parsed.subject, { ...pageOpts, onUpdate }).catch(() => []));
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', parsed.subject, { ...pageOpts, onUpdate }).catch(() => []));
+    // Offering names such as CFIEP live in the name, while the OLP code is numeric.
+    if (q && q.toUpperCase() !== parsed.subject) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', q, { ...pageOpts, onUpdate }).catch(() => []));
   } else {
     const joined = parsed.tokens.join(' ');
     const compact = parsed.tokens.join('_');
-    if (joined) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', joined, { ...pageOpts, onUpdate }).catch(() => []));
+    if (bmlNavVerNum(ver) >= 1.61 && (q || joined)) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'query', q || joined, recentOpts).catch(() => []));
+    if (q || joined) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'name', q || joined, { ...pageOpts, onUpdate }).catch(() => []));
     if (compact) jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', compact, { ...pageOpts, onUpdate }).catch(() => []));
+  }
+  // Numeric OLP codes such as 2000410 are longer than a normal course number,
+  // and a query like "2000410 W22" would otherwise search the combined code only.
+  const digitToken = parsed.tokens.find(t => /^\d{5,}$/.test(t));
+  if (digitToken && parsed.tokens.join('_') !== digitToken) {
+    jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', digitToken, { ...pageOpts, onUpdate }).catch(() => []));
   }
 
   if (jobs.length) await Promise.all(jobs);

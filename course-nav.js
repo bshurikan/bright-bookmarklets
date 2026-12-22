@@ -96,6 +96,7 @@ select,.dest-btn{appearance:none;background-image:linear-gradient(45deg,transpar
 .item:hover,.item.sel{background:var(--accent-softer,rgba(79,209,197,.08))}
 .item input{margin:0;flex:0 0 auto}
 .item > div{min-width:0}
+.item label > div{min-width:0;flex:1}
 .item .nm{font-weight:650;font-size:13px;line-height:1.3;color:var(--heading,#eef2f8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .meta{font-size:11px;line-height:1.3;color:var(--text-muted,#8b97b0);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .ou{margin-left:auto;font-family:Consolas,ui-monospace,monospace;font-size:11px;color:var(--accent,#4fd1c5);white-space:nowrap}
@@ -471,13 +472,13 @@ button:disabled{opacity:.5;cursor:default}
         selectCourse(course, e);
       });
       const info = document.createElement('div');
-      const title = course.code || course.name || ('OU ' + course.id);
+      const title = course.name || course.code || ('OU ' + course.id);
       info.innerHTML = '<div class="nm"></div><div class="meta"></div>';
       info.querySelector('.nm').textContent = title;
+      info.querySelector('.nm').title = title;
       const bits = [];
-      if (course.code && course.name && course.name !== course.code) bits.push(course.name);
+      if (course.code && course.name && course.code !== course.name) bits.push(course.code);
       if (course.alias) bits.push('aka ' + course.alias);
-      if (course.semester) bits.push(course.semester);
       if (course.missing) bits.push('not found');
       if (course.isActive === false) bits.push('inactive');
       info.querySelector('.meta').textContent = bits.join(' · ') || 'Course offering';
@@ -738,8 +739,8 @@ button:disabled{opacity:.5;cursor:default}
         row.className = 'item';
         row.style.cursor = 'default';
         row.innerHTML = '<div><div class="nm"></div><div class="meta"></div></div><div class="ou"></div>';
-        row.querySelector('.nm').textContent = course.code || course.name || ('OU ' + course.id);
-        row.querySelector('.meta').textContent = course.missing ? 'Could not load course details' : (course.name || '');
+        row.querySelector('.nm').textContent = course.name || course.code || ('OU ' + course.id);
+        row.querySelector('.meta').textContent = course.missing ? 'Could not load course details' : (course.code || '');
         row.querySelector('.ou').textContent = course.id;
         list.appendChild(row);
       }
