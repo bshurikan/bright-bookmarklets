@@ -2110,11 +2110,20 @@
     runSharePointSearchHotkey();
   }, true);
 
+  function resumePendingSharePointSearch() {
+    if (!/sharepoint\.com$/i.test(location.hostname || '')) return;
+    if (!/bmlSpSearch=/i.test(location.hash || '')) return;
+    const item = typeof bmlFindItemById === 'function' ? bmlFindItemById(data, 'spsearch1') : null;
+    if (!item) return;
+    executeItem(item);
+  }
+
   /* ─── Init ───────────────────────────────────────────────────────── */
   Promise.all([loadData(), loadTheme()]).then(() => {
     getAllRoots(allRoots => {
       showSidebarIfAllowed(allRoots);
       watchExtensionAlive();
+      resumePendingSharePointSearch();
     });
   });
 })();
