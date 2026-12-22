@@ -559,15 +559,31 @@ function bmlNavMatchesTokens(course, tokens, aliases, query) {
   return tokens.every(t => bmlNavTokenInHay(hay, compact, t));
 }
 
+function bmlNavSemesterCodeFromText(value) {
+  const hay = bmlNavNormText(value);
+  if (!hay) return '';
+  let m = hay.match(/\b([FWS])(\d{2})\b/);
+  if (m) return m[1] + m[2];
+  m = hay.match(/(\d{3,4})([FWS])(\d{2})\b/);
+  if (m) return m[2] + m[3];
+  m = hay.match(/\b(FALL|WINTER|SUMMER)\s+(\d{4}|\d{2})\b/);
+  if (m) return m[1][0] + (m[2].length === 4 ? m[2].slice(-2) : m[2]);
+  m = hay.match(/\b(\d{4})\s+(FALL|WINTER|SUMMER)\b/);
+  if (m) return m[2][0] + m[1].slice(-2);
+  return '';
+}
+
 function bmlNavSemesterRank(course) {
-  const hay = bmlNavNormText([course.code, course.name, course.semester].join(' '));
-  const m = hay.match(/\b([FWS])(\d{2})\b/) || hay.match(/(\d{3,4})([FWS])(\d{2})\b/);
-  if (!m) return -1;
-  const termLetter = m[1].length === 1 ? m[1] : m[2];
-  const year = parseInt(m[1].length === 1 ? m[2] : m[3], 10);
+  const code = bmlNavCourseSemesterCode(course);
+  if (!code) return -1;
+  const year = parseInt(code.slice(1), 10);
   // User order within a year: S, then W, then F. Newer years first.
-  const term = termLetter === 'S' ? 3 : termLetter === 'W' ? 2 : 1;
+  const term = code[0] === 'S' ? 3 : code[0] === 'W' ? 2 : 1;
   return year * 10 + term;
+}
+
+function bmlNavCourseSemesterCode(course) {
+  return bmlNavSemesterCodeFromText([course?.code, course?.name, course?.semester].join(' '));
 }
 
 function bmlNavMatchScore(course, tokens, query, aliases) {
@@ -873,6 +889,91 @@ async function bmlNavSearch(query, hintUrl, onPartial) {
   return { origin, version: ver, query: q, results };
 }
 
+function bmlNavPickCodeMatch(results, line, semester) {
+  let hits = (results || []).filter(c => c && c.id && !c.missing);
+  if (semester) hits = hits.filter(c => bmlNavCourseSemesterCode(c) === semester);
+  if (!hits.length) return null;
+  const parsed = bmlNavParseQuery(line);
+  const aliases = BML_NAV_SEED_ALIASES;
+  hits = bmlNavSortResults(hits, parsed.tokens, line, aliases);
+  const section = (parsed.extras || []).filter(t => /^(?:DE|OL|DL|ON)?\d{1,2}$/.test(t) || /^[A-Z]{2}\d{2}$/.test(t));
+  if (section.length) {
+    const exact = hits.filter(course => {
+      const hay = bmlNavNormText([course.code, course.name, course.semester].join(' '));
+      const compact = hay.replace(/\s+/g, '');
+      return section.every(t => bmlNavTokenInHay(hay, compact, t));
+    });
+    if (exact.length) hits = exact;
+  }
+  return hits[0];
+}
+
+async function bmlNavHydrateSemesters(courses, origin, ver, limit) {
+  const list = (courses || []).slice(0, limit || 20);
+  const out = [];
+  for (const course of list) {
+    if (bmlNavCourseSemesterCode(course)) {
+      out.push(course);
+      continue;
+    }
+    const full = await bmlNavGetByOu(origin, ver, course.id).catch(() => null);
+    out.push(full ? { ...course, ...full } : course);
+  }
+  return out;
+}
+
+async function bmlNavMapPool(items, limit, worker) {
+  const out = new Array(items.length);
+  let next = 0;
+  const run = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await worker(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return out;
+}
+
+async function bmlNavResolveCodes(lines, semester, hintUrl, onProgress) {
+  const origin = await bmlNavResolveOrigin(hintUrl);
+  const ver = await bmlNavLpVersion(origin);
+  const sem = String(semester || '').trim().toUpperCase();
+  const rows = (lines || []).map(line => String(line || '').replace(/\s+$/, ''));
+  const total = rows.filter(x => x.trim()).length;
+  let done = 0;
+  const mapped = await bmlNavMapPool(rows, 3, async (line) => {
+    const raw = line.trim();
+    if (!raw) return { input: '', ou: '', status: 'empty' };
+    const existing = bmlNavExtractOu(raw);
+    if (existing && (/^\d+$/.test(raw) || /https?:|\/d2l\//i.test(raw) || /[?&]ou=/i.test(raw))) {
+      done++;
+      if (onProgress) onProgress(done, total);
+      return { input: raw, ou: existing, status: 'ok' };
+    }
+    try {
+      const res = await bmlNavSearch(raw, hintUrl);
+      let hit = bmlNavPickCodeMatch(res.results, raw, sem);
+      if (!hit && sem) {
+        const unknown = (res.results || []).filter(c => c && c.id && !c.missing && !bmlNavCourseSemesterCode(c));
+        if (unknown.length) {
+          const hydrated = await bmlNavHydrateSemesters(unknown, origin, ver, 24);
+          hit = bmlNavPickCodeMatch(hydrated, raw, sem);
+        }
+      }
+      done++;
+      if (onProgress) onProgress(done, total);
+      if (!hit) return { input: raw, ou: '', status: 'missing' };
+      return { input: raw, ou: String(hit.id), status: 'ok', course: hit };
+    } catch (e) {
+      done++;
+      if (onProgress) onProgress(done, total);
+      return { input: raw, ou: '', status: 'error', error: e.message || String(e) };
+    }
+  });
+  return { origin, version: ver, semester: sem, results: mapped };
+}
+
 async function bmlNavResolveOus(lines, hintUrl) {
   const origin = await bmlNavResolveOrigin(hintUrl);
   const ver = await bmlNavLpVersion(origin);
@@ -917,7 +1018,7 @@ async function bmlNavSaveAlias(alias, ou) {
   return next;
 }
 
-async function bmlNavOpenUrls({ urls, replace, origin }) {
+async function bmlNavOpenUrls({ urls, replace, origin, newTab }) {
   const list = (urls || []).map(u => String(u || '').trim()).filter(Boolean);
   if (!list.length) throw new Error('Nothing to open');
   const resolvedOrigin = origin || await bmlNavResolveOrigin();
@@ -925,7 +1026,13 @@ async function bmlNavOpenUrls({ urls, replace, origin }) {
   const windowId = active?.windowId;
   const tabs = await chrome.tabs.query(windowId != null ? { windowId } : { currentWindow: true });
   const created = [];
+  const reuseCurrent = newTab === false && !!active?.id;
   for (let i = 0; i < list.length; i++) {
+    if (i === 0 && reuseCurrent) {
+      await chrome.tabs.update(active.id, { url: list[i], active: true });
+      created.push(active.id);
+      continue;
+    }
     const tab = await chrome.tabs.create({
       url: list[i],
       active: i === 0,

@@ -713,6 +713,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === 'BML_NAV_CODES') {
+    bmlNavResolveCodes(msg.lines || [], msg.semester || '', msg.hintUrl)
+      .then(res => sendResponse({ ok: true, ...res }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
   if (msg.type === 'BML_NAV_OPEN') {
     bmlNavOpenUrls(msg)
       .then(res => sendResponse(res))
