@@ -36,6 +36,11 @@
 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--border-subtle,#243049)}
 .hd h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--title-color,var(--heading,#eef2f8));-webkit-text-fill-color:var(--title-fill,var(--title-color,var(--heading,#eef2f8)));background-color:transparent;background-image:var(--title-bg,none);background-repeat:no-repeat;-webkit-background-clip:var(--title-clip,border-box);background-clip:var(--title-clip,border-box)}
 .hd p{display:none}
+#stale{display:none;padding:28px 24px 24px;flex-direction:column;gap:12px}
+#box.stale .tabs,#box.stale .body,#box.stale .dest,#box.stale .opts,#box.stale .ft,#box.stale .status{display:none}
+#box.stale #stale{display:flex}
+#stale p{margin:0;font-size:13px;line-height:1.45;color:var(--text,#e8eef8)}
+#stale .btn{align-self:flex-start}
 .x{border:0;background:transparent;color:var(--text-muted,#8b97b0);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
 .x:hover{background:var(--hover,#1b2740);color:var(--heading,#fff)}
 .tabs{display:flex;gap:8px;padding:12px 20px 0;border-bottom:1px solid var(--border,#2a3854)}
@@ -831,6 +836,10 @@ button:disabled{opacity:.5;cursor:default}
           <h1 id="nav-title">CourseLink Navigator</h1>
           <button class="x" id="close" type="button" title="Close">×</button>
         </div>
+        <div id="stale">
+          <p>CourseLink Navigator is out of date. Refresh this page to load the current extension.</p>
+          <button class="btn primary" id="stale-refresh" type="button">Refresh page</button>
+        </div>
         <div class="tabs">
           <button class="tab on" data-tab="find" type="button">Find courses</button>
           <button class="tab" data-tab="ous" type="button">Batch OUs</button>
@@ -925,6 +934,7 @@ button:disabled{opacity:.5;cursor:default}
     });
     $('close').addEventListener('click', closeNav);
     $('cancel').addEventListener('click', closeNav);
+    $('stale-refresh').addEventListener('click', () => location.reload());
     shadow.querySelectorAll('.tab').forEach(btn => {
       btn.addEventListener('click', () => setTab(btn.dataset.tab));
     });
@@ -1049,7 +1059,24 @@ button:disabled{opacity:.5;cursor:default}
     });
   }
 
+  function navAlive() {
+    try { return Boolean(chrome.runtime && chrome.runtime.id); }
+    catch (_) { return false; }
+  }
+
+  function showNavStale() {
+    if (!host) build();
+    try { applyTheme(); } catch (_) {}
+    $('box')?.classList.add('stale');
+    shadow.getElementById('ov').classList.add('open');
+    open = true;
+  }
+
   async function openNav() {
+    if (!navAlive()) {
+      showNavStale();
+      return;
+    }
     if (!host) build();
     await loadPrefs();
     applyTheme();
@@ -1125,4 +1152,41 @@ button:disabled{opacity:.5;cursor:default}
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && (changes.bml_theme || changes.bml_accent_overrides || changes.bml_perf)) applyTheme();
   });
+
+  let navStalePort = null;
+  let navStaleTimer = null;
+  function markNavStale() {
+    if (navStaleTimer) {
+      clearInterval(navStaleTimer);
+      navStaleTimer = null;
+    }
+    try { navStalePort?.disconnect(); } catch (_) {}
+    navStalePort = null;
+    if (open) showNavStale();
+  }
+  function watchNavAlive() {
+    const connect = () => {
+      if (!navAlive()) {
+        markNavStale();
+        return;
+      }
+      try {
+        navStalePort = chrome.runtime.connect({ name: 'bml-alive' });
+        navStalePort.onDisconnect.addListener(() => {
+          navStalePort = null;
+          setTimeout(() => {
+            if (!navAlive()) markNavStale();
+            else connect();
+          }, 800);
+        });
+      } catch (_) {
+        markNavStale();
+      }
+    };
+    connect();
+    navStaleTimer = setInterval(() => {
+      if (!navAlive()) markNavStale();
+    }, 2000);
+  }
+  watchNavAlive();
 })();

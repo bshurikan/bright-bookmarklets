@@ -317,6 +317,14 @@
 .bml-item-actions{display:flex;gap:2px;flex-shrink:0}
 .bml-add-item-btn{width:100%;background:none;border:1px dashed var(--border);color:var(--text-ghost);font-size:11px;padding:5px;border-radius:var(--radius-pill);cursor:pointer;margin-top:3px;transition:border-color .15s,color .15s,background .15s;display:flex;align-items:center;justify-content:center;gap:4px}
 .bml-add-item-btn:hover{border-color:var(--accent-border,var(--accent));color:var(--accent-bright,var(--accent));background:var(--accent-softer,transparent)}
+#bml-stale{display:none;flex-shrink:0;margin:10px 12px 0;padding:10px 12px;border:1px solid var(--accent-border,var(--border));border-radius:var(--radius-card);background:var(--raised,var(--panel));color:var(--text);gap:8px;flex-direction:column;position:relative;z-index:2}
+#bml-stale.show{display:flex}
+#bml-stale p{margin:0;font-size:12px;line-height:1.4;color:var(--text)}
+#bml-stale button{align-self:flex-start;padding:6px 10px;border-radius:8px;border:0;background:var(--btn-primary-bg,var(--accent,#4fd1c5));color:var(--on-accent,#fff);font:700 12px/1.2 inherit;cursor:pointer}
+#bml-stale button:hover{filter:brightness(1.06)}
+#bml-tab.stale{background:var(--accent,#4fd1c5);box-shadow:0 0 0 2px var(--accent,#4fd1c5)}
+#bml-tab.stale #bml-tab-arrow{color:var(--on-accent,#fff)}
+#bml-sidebar.stale #bml-search-wrap,#bml-sidebar.stale #bml-groups,#bml-sidebar.stale #bml-footer,#bml-sidebar.stale #bml-toast{opacity:.45;pointer-events:none}
 #bml-toast{display:none;flex-shrink:0;margin:6px 10px 6px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:12px;padding:9px 12px;border-radius:var(--radius-card);box-shadow:var(--shadow);gap:8px;align-items:flex-start}
 #bml-toast.show{display:flex}
 #bml-toast.sticky{pointer-events:auto}
@@ -517,6 +525,19 @@
     }, '+');
     header.append(logo, title, themeBtn, navBtn, settingsBtn, addGroupBtn, themeMenu);
 
+    const stale = el('div', { id: 'bml-stale' });
+    const staleMsg = el('p', {}, 'Sidebar is out of date. Refresh this page to load the current extension.');
+    const staleRefresh = el('button', {
+      id: 'bml-stale-refresh',
+      type: 'button',
+      onclick: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        location.reload();
+      }
+    }, 'Refresh page');
+    stale.append(staleMsg, staleRefresh);
+
     // Search (inline SVG icon - CR host CSP can block data: background-image icons)
     const searchWrap = el('div', { id: 'bml-search-wrap' });
     const searchField = el('div', { id: 'bml-search-field' });
@@ -565,7 +586,7 @@
     // Toast (docked just above footer so it never covers the bottom bookmarklet)
     const toast = el('div', { id: 'bml-toast' });
 
-    panel.append(header, searchWrap, groups, toast, footer);
+    panel.append(header, stale, searchWrap, groups, toast, footer);
     sidebar.append(tab, panel);
     root.shadowRoot.append(sidebar);
     initCompactMode();
@@ -576,6 +597,15 @@
     root.shadowRoot.appendChild(buildConfirmModal());
 
     document.documentElement.appendChild(root);
+    root.shadowRoot.addEventListener('click', (e) => {
+      if (!sidebarIsStale()) return;
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      if (path.some(n => n && n.id === 'bml-stale-refresh')) return;
+      if (path.some(n => n && n.id === 'bml-tab')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      showStalePrompt();
+    }, true);
 
     renderGroups();
     updateRefreshButton();
@@ -861,6 +891,10 @@
 
   /* ─── Execute ────────────────────────────────────────────────────── */
   function executeItem(item) {
+    if (sidebarIsStale()) {
+      showStalePrompt();
+      return;
+    }
     try {
       switch (item.type) {
         case 'path': {
@@ -933,9 +967,11 @@
     if (typeof bmlSetAuroraPaused === 'function') bmlSetAuroraPaused(!sidebarOpen);
     if (sidebarOpen) {
       document.addEventListener('pointerdown', onOutsidePointerDown, true);
-      updateExtUpdateButton();
-      updateGithubButton();
-      maybeCheckLibraryOnOpen();
+      if (!sidebarIsStale()) {
+        updateExtUpdateButton();
+        updateGithubButton();
+        maybeCheckLibraryOnOpen();
+      }
       // Canvas sizes while closed can be stale - redraw once the panel is on-screen.
       if (currentTheme === 'aurora' && typeof bmlRefreshAuroraSkies === 'function') {
         requestAnimationFrame(() => bmlRefreshAuroraSkies());
@@ -945,6 +981,11 @@
   }
 
   function toggleSidebar() {
+    if (sidebarIsStale()) {
+      if (sidebarOpen) setSidebarOpen(false);
+      else showStalePrompt();
+      return;
+    }
     setSidebarOpen(!sidebarOpen);
   }
 
@@ -1879,10 +1920,90 @@
       if (existing) existing.remove();
       setSidebarOpen(false);
     }
+    if (sidebarIsStale()) showStalePrompt();
+  }
+
+  /* ─── Stale sidebar after extension reload ───────────────────────── */
+  let sidebarStale = false;
+  let stalePort = null;
+  let staleWatchTimer = null;
+
+  function extensionAlive() {
+    try { return Boolean(chrome.runtime && chrome.runtime.id); }
+    catch (_) { return false; }
+  }
+
+  function sidebarIsStale() {
+    return sidebarStale || !extensionAlive();
+  }
+
+  function showStalePrompt() {
+    sidebarStale = true;
+    const sidebar = getEl('bml-sidebar');
+    const tab = getEl('bml-tab');
+    const banner = getEl('bml-stale');
+    if (tab) {
+      tab.classList.add('stale');
+      tab.title = 'Sidebar is out of date. Refresh this page.';
+    }
+    if (sidebar) sidebar.classList.add('stale');
+    if (banner) banner.classList.add('show');
+    if (sidebar && !document.hidden) setSidebarOpen(true);
+  }
+
+  function markSidebarStale() {
+    if (sidebarStale) {
+      showStalePrompt();
+      return;
+    }
+    sidebarStale = true;
+    if (staleWatchTimer) {
+      clearInterval(staleWatchTimer);
+      staleWatchTimer = null;
+    }
+    try { stalePort?.disconnect(); } catch (_) {}
+    stalePort = null;
+    showStalePrompt();
+  }
+
+  function watchExtensionAlive() {
+    const connect = () => {
+      if (sidebarStale) return;
+      if (!extensionAlive()) {
+        markSidebarStale();
+        return;
+      }
+      try {
+        stalePort = chrome.runtime.connect({ name: 'bml-alive' });
+        stalePort.onDisconnect.addListener(() => {
+          stalePort = null;
+          setTimeout(() => {
+            if (sidebarStale) return;
+            if (!extensionAlive()) markSidebarStale();
+            else connect();
+          }, 800);
+        });
+      } catch (_) {
+        markSidebarStale();
+      }
+    };
+    connect();
+    staleWatchTimer = setInterval(() => {
+      if (!extensionAlive()) markSidebarStale();
+    }, 2000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (!extensionAlive()) markSidebarStale();
+      else if (sidebarStale) showStalePrompt();
+    });
   }
 
   /* ─── Listen for live root updates from popup ───────────────────── */
   chrome.runtime.onMessage.addListener((msg) => {
+    if (!extensionAlive()) {
+      markSidebarStale();
+      return;
+    }
     if (msg.type === 'BML_THEME_UPDATED') {
       currentTheme = msg.theme || BML_DEFAULT_THEME;
       applyThemeToSidebar();
@@ -1900,6 +2021,10 @@
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (!extensionAlive()) {
+      markSidebarStale();
+      return;
+    }
     if (area === 'sync' && changes[BML_ACCENT_KEY] && typeof bmlLoadAccentOverrides === 'function') {
       bmlLoadAccentOverrides((map) => {
         accentOverrides = map || {};
@@ -1959,6 +2084,10 @@
     if (!document.getElementById('bml-root')) return;
     e.preventDefault();
     e.stopPropagation();
+    if (sidebarIsStale()) {
+      showStalePrompt();
+      return;
+    }
     const item = typeof bmlFindItemById === 'function' ? bmlFindItemById(data, 'spsearch1') : null;
     if (!item) {
       showToast('Refresh the library to load SharePoint Course Search', 'error');
@@ -1971,6 +2100,7 @@
   Promise.all([loadData(), loadTheme()]).then(() => {
     getAllRoots(allRoots => {
       showSidebarIfAllowed(allRoots);
+      watchExtensionAlive();
     });
   });
 })();

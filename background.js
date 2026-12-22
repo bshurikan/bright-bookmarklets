@@ -94,6 +94,12 @@ chrome.runtime.onStartup.addListener(() => {
   bmlCheckExtensionUpdate().catch(() => {});
 });
 
+// Keep the sidebar liveness port open. MV3 worker sleep also disconnects it,
+// so the content script rechecks chrome.runtime.id before treating that as stale.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port?.name !== 'bml-alive') return;
+});
+
 if (chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== BML_GITHUB_ALARM) return;
