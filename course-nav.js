@@ -1149,6 +1149,13 @@ button:disabled{opacity:.5;cursor:default}
     if (msg?.type === 'BML_THEME_UPDATED' || msg?.type === 'BML_PERF_UPDATED') applyTheme();
   });
 
+  window.addEventListener('message', (e) => {
+    if (e.data?.type !== 'BML_SHOW_STALE_PROMPT') return;
+    if (navAlive()) return;
+    if (document.getElementById('bml-root')) return;
+    showNavStale();
+  });
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && (changes.bml_theme || changes.bml_accent_overrides || changes.bml_perf)) applyTheme();
   });

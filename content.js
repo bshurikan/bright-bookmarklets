@@ -2018,6 +2018,15 @@
       if (msg.hotkeys) { hotkeys = msg.hotkeys; }
       showSidebarIfAllowed(msg.roots);
     }
+    if (msg.type === 'BML_RUN_SP_SEARCH') {
+      runSharePointSearchHotkey();
+    }
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data?.type !== 'BML_SHOW_STALE_PROMPT') return;
+    if (extensionAlive()) return;
+    markSidebarStale();
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -2078,12 +2087,8 @@
   }
 
   /* ─── SharePoint Course Search hotkey ───────────────────────────── */
-  document.addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey && e.shiftKey && e.altKey)) return;
-    if (!(e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z')) return;
+  function runSharePointSearchHotkey() {
     if (!document.getElementById('bml-root')) return;
-    e.preventDefault();
-    e.stopPropagation();
     if (sidebarIsStale()) {
       showStalePrompt();
       return;
@@ -2094,6 +2099,15 @@
       return;
     }
     executeItem(item);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey && e.shiftKey && e.altKey)) return;
+    if (!(e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z')) return;
+    if (!document.getElementById('bml-root')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    runSharePointSearchHotkey();
   }, true);
 
   /* ─── Init ───────────────────────────────────────────────────────── */

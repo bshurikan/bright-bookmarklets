@@ -705,6 +705,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === 'BML_FRAME_SHORTCUT') {
+    const tabId = sender.tab?.id;
+    if (!tabId) {
+      sendResponse({ ok: false, error: 'No tab for shortcut' });
+      return false;
+    }
+    const topMsg = msg.action === 'spsearch'
+      ? { type: 'BML_RUN_SP_SEARCH' }
+      : { type: 'BML_OPEN_COURSE_NAV', toggle: true };
+    chrome.tabs.sendMessage(tabId, topMsg, { frameId: 0 })
+      .then(() => sendResponse({ ok: true }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
+    return true;
+  }
+
   if (msg.type === 'BML_NAV_SEARCH') {
     bmlNavSearch(msg.query, msg.hintUrl)
       .then(res => sendResponse({ ok: true, ...res }))

@@ -97,6 +97,7 @@ bright-bookmarklets/
   content.js             # sidebar (shadow DOM) + root matching
   course-nav.js          # CourseLink Navigator overlay
   course-nav-api.js      # CourseLink LP lookups for the navigator
+  shortcut-bridge.js     # Forward navigator / SharePoint shortcuts from iframes
   themes.js              # Aurora / Oceanic / Midnight / Light
   storage.js             # chrome.storage helpers
   bookmarklets.json      # shipped bookmarklet library

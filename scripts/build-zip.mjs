@@ -28,6 +28,7 @@ const ALLOWLIST = [
   'popup.html',
   'popup.js',
   'README.md',
+  'shortcut-bridge.js',
   'storage.js',
   'themes.js',
   'welcome.html',
