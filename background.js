@@ -60,9 +60,14 @@ async function tryRefreshInServiceWorker() {
   return { ok: true, applied: true, name };
 }
 
+bmlSeedPrivateLibrary().catch(err => {
+  console.warn('[Bright Bookmarklets] Private library seed failed:', err?.message || err);
+});
+
 chrome.runtime.onInstalled.addListener((details) => {
   bmlEnsureGithubAlarm();
   bmlCheckExtensionUpdate().catch(() => {});
+  bmlSeedPrivateLibrary().catch(() => {});
   bmlSeedBundledBookmarkletsIfEmpty()
     .then(seed => {
       if (seed?.seeded || seed?.seededRoots || seed?.seededUrlGroups) {
@@ -92,6 +97,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 chrome.runtime.onStartup.addListener(() => {
   bmlEnsureGithubAlarm();
   bmlCheckExtensionUpdate().catch(() => {});
+  bmlSeedPrivateLibrary().catch(() => {});
 });
 
 // Keep the sidebar liveness port open. MV3 worker sleep also disconnects it,
@@ -290,9 +296,11 @@ function clickNamedControl(tabId, names, selector) {
   }).then(results => results?.[0]?.result);
 }
 
-function runScriptOnce(tabId, code, { fresh = false } = {}) {
+function executeBookmarkletCode(target, code, fresh, world) {
   return chrome.scripting.executeScript({
-    target: { tabId },
+    target,
+    world,
+    args: [code, !!fresh],
     func: async (c, isFresh) => {
       try {
         // User-initiated runs only — hop/resume re-entries leave this unset
@@ -303,13 +311,42 @@ function runScriptOnce(tabId, code, { fresh = false } = {}) {
         const out = eval(c);
         return out && typeof out.then === 'function' ? await out : out;
       } catch (e) {
+        const message = String(e && e.message || e);
         console.error('[Bookmarklets] Script error:', e);
-        return { __bmlError: String(e && e.message || e) };
+        return { __bmlError: message, __bmlEvalBlocked: /Trusted Type|Evaluating a string as JavaScript|unsafe-eval|Content Security Policy/i.test(message) };
       }
-    },
-    args: [code, !!fresh],
-    world: 'MAIN'
+    }
   }).then(results => results?.[0]?.result);
+}
+
+function bundledBookmarkletFile(code) {
+  // Gmail blocks eval, and the extension CSP also blocks eval in the isolated world.
+  // This private tool ships as an extension file so Chrome can inject it directly.
+  if (String(code || '').includes('bml-bandcamp-gmail')) return 'bandcamp-gmail.js';
+  return '';
+}
+
+async function runBundledBookmarklet(tabId, file) {
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    files: [file],
+    world: 'ISOLATED'
+  });
+  const result = results?.[0]?.result;
+  return result && typeof result.then === 'function' ? await result : result;
+}
+
+async function runScriptOnce(tabId, code, { fresh = false } = {}) {
+  // Page scripts such as CourseLink need the page world.
+  const main = await executeBookmarkletCode({ tabId }, code, fresh, 'MAIN');
+  if (!main?.__bmlEvalBlocked) return main;
+  const file = bundledBookmarkletFile(code);
+  if (!file) return { __bmlError: main.__bmlError };
+  try {
+    return await runBundledBookmarklet(tabId, file);
+  } catch (e) {
+    return { __bmlError: String(e && e.message || e) };
+  }
 }
 
 async function runScript(tabId, code, depth = 0, { fresh = false } = {}) {
@@ -558,9 +595,9 @@ async function runScript(tabId, code, depth = 0, { fresh = false } = {}) {
   if (result?.__bmlRunInFrame) {
     const pattern = String(result.__bmlFrameUrlIncludes || '').toLowerCase();
     const frameCode = typeof result.__bmlCode === 'string' && result.__bmlCode ? result.__bmlCode : code;
-    const frameResults = await chrome.scripting.executeScript({
+    const runFrames = (world) => chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
-      world: 'MAIN',
+      world,
       args: [frameCode, pattern],
       func: async (c, pat) => {
         if (window === window.top) return { __bmlSkipped: true };
@@ -572,11 +609,13 @@ async function runScript(tabId, code, depth = 0, { fresh = false } = {}) {
           const out = eval(c);
           return out && typeof out.then === 'function' ? await out : out;
         } catch (e) {
+          const message = String(e && e.message || e);
           console.error('[Bookmarklets] Frame script error:', e);
-          return { __bmlError: String(e && e.message || e) };
+          return { __bmlError: message, __bmlEvalBlocked: /Trusted Type|Evaluating a string as JavaScript|unsafe-eval|Content Security Policy/i.test(message) };
         }
       }
     });
+    const frameResults = await runFrames('MAIN');
     const matched = (frameResults || []).map(r => r?.result).find(r => r && !r.__bmlSkipped);
     if (matched?.__bmlError) {
       throw new Error(matched.__bmlError);
@@ -610,7 +649,7 @@ function runHotkeySlot(slot) {
       console.info('[Bookmarklets] Hotkey slot', slot, 'is empty - assign one in Settings');
       return;
     }
-    bmlLoadData(data => {
+    bmlLoadLibrary(data => {
       const item = bmlFindItemById(data || { groups: [] }, itemId);
       if (!item) {
         console.warn('[Bookmarklets] Hotkey slot', slot, 'points to a missing bookmarklet');
@@ -695,6 +734,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       };
       chrome.tabs.onUpdated.addListener(listener);
     });
+    return true;
+  }
+
+  if (msg.type === 'BML_ENSURE_PRIVATE_LIBRARY') {
+    bmlSeedPrivateLibrary()
+      .then(result => sendResponse({ ok: true, ...result }))
+      .catch(e => sendResponse({ ok: false, error: e.message || String(e) }));
     return true;
   }
 

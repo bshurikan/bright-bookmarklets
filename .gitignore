@@ -15,3 +15,8 @@ Desktop.ini
 .env.*
 *.pem
 credentials.json
+
+# Local-only bookmarklet library. Not part of the shared GitHub library or release zip.
+bookmarklets.private.json
+bookmarklets.local-wip.json
+bandcamp-gmail.js

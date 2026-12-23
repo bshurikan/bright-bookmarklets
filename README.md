@@ -180,6 +180,10 @@ Also available: **Oceanic**, **Midnight**, **Light**.
 
 Remote source: `https://raw.githubusercontent.com/bshurikan/bright-bookmarklets/main/bookmarklets.json`
 
+## Private library
+
+`bookmarklets.private.json` is a local-only library. If that file is in the unpacked extension folder, the sidebar merges its groups after the shared library. GitHub updates replace only `bookmarklets.json`, and the private file is not packed into the release zip. The Gmail Bandcamp tool also needs the local `bandcamp-gmail.js` runner, because Gmail and the extension sandbox both block evaluating bookmarklet text. Reload the extension after editing either private file.
+
 ---
 
 ## Still later / known follow-ups

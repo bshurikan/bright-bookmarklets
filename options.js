@@ -1025,7 +1025,7 @@ function addBmlGroup() {
 
 function saveBmlData() {
   if (!bmlData) return;
-  bmlSaveData(bmlData, err => {
+  bmlSaveLibrary(bmlData, err => {
     if (err) toast('Save failed: ' + err.message, 'err');
   });
 }
@@ -1177,7 +1177,7 @@ chrome.storage.sync.get([ROOTS_KEY, GROUPS_KEY], r => {
   roots = r[ROOTS_KEY] || [];
   urlGroups = r[GROUPS_KEY] || [];
 
-  bmlLoadData(stored => {
+  bmlLoadLibrary(stored => {
     bmlData = stored || { groups: [] };
     bmlLoadHotkeys(map => {
       bmlHotkeys = map || {};
@@ -1299,7 +1299,7 @@ document.getElementById('export-bml-btn').addEventListener('click', () => {
   if (!bmlData || bmlData.groups.length === 0) { toast('Nothing to export', 'err'); return; }
   // Export without urlGroupIds - they're not portable between setups
   const exportData = {
-    groups: bmlData.groups.map(g => {
+    groups: bmlData.groups.filter(g => !bmlIsPrivateGroup(g)).map(g => {
       const { urlGroupIds, ...rest } = g;
       return rest;
     }),
@@ -1407,14 +1407,16 @@ document.getElementById('import-bml-btn').addEventListener('click', async () => 
 });
 
 async function applyRefreshPayload(payload, fileName) {
-  for (const g of payload.data.groups || []) {
-    delete g.urlGroupIds;
-  }
-  bmlData = { groups: payload.data.groups || [] };
-  bmlHotkeys = payload.hotkeys || {};
   payload.fileName = fileName;
   payload.resultMessage = 'Refreshed from ' + fileName;
   await bmlApplyBookmarkletsPayload(payload);
+  bmlHotkeys = payload.hotkeys || {};
+  await new Promise(resolve => {
+    bmlLoadLibrary(stored => {
+      bmlData = stored || { groups: [] };
+      resolve();
+    });
+  });
   renderBmlGroups();
   broadcastRootsUpdate();
   toast('✓ Refreshed from ' + fileName, 'ok');
@@ -1441,9 +1443,9 @@ document.getElementById('save-linked-bml-btn')?.addEventListener('click', async 
       return;
     }
     const payload = {
-      roots: Array.isArray(roots) ? roots : [],
-      urlGroups: Array.isArray(urlGroups) ? urlGroups : [],
-      groups: Array.isArray(bmlData?.groups) ? bmlData.groups : [],
+      roots: (Array.isArray(roots) ? roots : []).filter(root => root !== 'mail.google.com'),
+      urlGroups: (Array.isArray(urlGroups) ? urlGroups : []).filter(group => group?.id !== 'ug-private-gmail'),
+      groups: (Array.isArray(bmlData?.groups) ? bmlData.groups : []).filter(group => !bmlIsPrivateGroup(group)),
       hotkeys: bmlHotkeys || {}
     };
     const writable = await handle.createWritable();
@@ -1478,8 +1480,8 @@ async function updateLinkedBmlStatus() {
       const allowed = await bmlEnsureFilePermission(handle, 'read');
       if (allowed) {
         const text = await (await handle.getFile()).text();
-        if (/API_VER\s*=\s*['"]1\.81['"]/.test(text)) quizHint = ' · Quiz Settings API 1.81';
-        else if (/api\/le\/1\.75\//.test(text) && /bulk-quiz-settings|Quiz Settings/.test(text)) quizHint = ' · Quiz Settings still on API 1.75';
+        if (/API_VER\s*=\s*['"]1\.81['"]/.test(text)) quizHint = ' · Quizzes API 1.81';
+        else if (/api\/le\/1\.75\//.test(text) && /bulk-quiz-settings|Quiz Settings|Quizzes/.test(text)) quizHint = ' · Quizzes still on API 1.75';
       }
     } catch (_) {}
     const when = meta && meta.linkedAt ? (' · linked ' + new Date(meta.linkedAt).toLocaleString()) : '';
@@ -1513,7 +1515,7 @@ document.getElementById('refresh-bml-btn').addEventListener('click', async () =>
           return;
         }
         if (res.applied) {
-          bmlLoadData(stored => {
+          bmlLoadLibrary(stored => {
             bmlData = stored || { groups: [] };
             bmlLoadHotkeys(map => {
               bmlHotkeys = map || {};
@@ -1609,7 +1611,7 @@ function refreshGithubStatusUi(meta) {
 }
 
 function reloadBmlFromStorage(doneMsg, doneType) {
-  bmlLoadData(stored => {
+  bmlLoadLibrary(stored => {
     bmlData = stored || { groups: [] };
     bmlLoadHotkeys(map => {
       bmlHotkeys = map || {};

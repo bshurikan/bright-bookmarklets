@@ -5,6 +5,8 @@
 // successful (smaller) sync write.
 
 const BML_DATA_KEY = 'bml_data';
+const BML_PRIVATE_KEY = 'bml_private_data';
+const BML_PRIVATE_FILE = 'bookmarklets.private.json';
 const BML_HOTKEYS_KEY = 'bml_hotkeys'; // { "1": "itemId", ... "9": "itemId" }
 const BML_HOTKEY_SLOTS = 9;
 
@@ -28,6 +30,64 @@ function bmlSaveData(data, callback) {
   chrome.storage.local.set({ [BML_DATA_KEY]: data }, () => {
     const err = chrome.runtime.lastError || null;
     if (callback) callback(err);
+  });
+}
+
+function bmlIsPrivateGroup(group) {
+  return !!(group && (group.private || String(group.id || '').startsWith('priv-')));
+}
+
+function bmlSplitLibrary(data) {
+  const groups = Array.isArray(data?.groups) ? data.groups : [];
+  const publicGroups = [];
+  const privateGroups = [];
+  for (const group of groups) {
+    if (bmlIsPrivateGroup(group)) privateGroups.push({ ...group, private: true });
+    else publicGroups.push(group);
+  }
+  return {
+    publicData: { ...(data || {}), groups: publicGroups },
+    privateData: { groups: privateGroups }
+  };
+}
+
+function bmlMergeLibraries(publicData, privateData) {
+  const pub = publicData && typeof publicData === 'object' ? publicData : { groups: [] };
+  const publicGroups = (Array.isArray(pub.groups) ? pub.groups : []).filter(group => !bmlIsPrivateGroup(group));
+  const privateGroups = (Array.isArray(privateData?.groups) ? privateData.groups : []).map(group => ({ ...group, private: true }));
+  return { ...pub, groups: publicGroups.concat(privateGroups) };
+}
+
+function bmlLoadPrivateData(callback) {
+  chrome.storage.local.get(BML_PRIVATE_KEY, local => {
+    callback(local[BML_PRIVATE_KEY] || { groups: [] });
+  });
+}
+
+function bmlSavePrivateData(data, callback) {
+  chrome.storage.local.set({ [BML_PRIVATE_KEY]: data || { groups: [] } }, () => {
+    const err = chrome.runtime.lastError || null;
+    if (callback) callback(err);
+  });
+}
+
+/** Public library plus the local private library. GitHub sync keeps using bmlLoadData. */
+function bmlLoadLibrary(callback) {
+  bmlLoadData(publicData => {
+    bmlLoadPrivateData(privateData => {
+      callback(bmlMergeLibraries(publicData, privateData));
+    });
+  });
+}
+
+function bmlSaveLibrary(data, callback) {
+  const split = bmlSplitLibrary(data);
+  bmlSaveData(split.publicData, err => {
+    if (err) {
+      if (callback) callback(err);
+      return;
+    }
+    bmlSavePrivateData(split.privateData, callback);
   });
 }
 

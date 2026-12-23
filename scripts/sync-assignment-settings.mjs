@@ -11,14 +11,14 @@ const data = JSON.parse(readFileSync(p, 'utf8'));
 const group = data.groups.find(g => g.id === 'grp-course-misc') || data.groups.find(g => /misc/i.test(g.name));
 if (!group) throw new Error('Course Misc group not found');
 
-const idx = group.items.findIndex(i => i.id === 'asgnset1' || /^(Assignment|Dropbox) Settings$/i.test(i.name));
-if (idx < 0) throw new Error('Dropbox Settings item not found');
+const idx = group.items.findIndex(i => i.id === 'asgnset1' || /^(Assignment Settings|Dropbox Settings|Dropbox)$/i.test(i.name));
+if (idx < 0) throw new Error('Dropbox item not found');
 
 const prev = group.items[idx];
 group.items[idx] = {
   ...prev,
   id: 'asgnset1',
-  name: 'Dropbox Settings',
+  name: prev.name || 'Dropbox',
   type: 'script',
   emoji: prev.emoji || '📥',
   bg: prev.bg || '#1a2433',

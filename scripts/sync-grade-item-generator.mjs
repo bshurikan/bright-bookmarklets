@@ -8,8 +8,8 @@ const code = 'javascript:' + readFileSync(join(root, 'drafts', 'grade_item_gener
 
 const p = join(saves, 'bookmarklets.json');
 const data = JSON.parse(readFileSync(p, 'utf8'));
-const item = data.groups.flatMap(g => g.items).find(i => i.name === 'Grade Item Generator');
-if (!item) throw new Error('Grade Item Generator not found');
+const item = data.groups.flatMap(g => g.items).find(i => i.id === 'bulk-create-grades' || i.name === 'Grades' || i.name === 'Grade Item Generator');
+if (!item) throw new Error('Grades item not found');
 
 item.config = { ...(item.config || {}), code };
 item.notes =

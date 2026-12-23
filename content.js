@@ -174,18 +174,28 @@
   /* ─── Storage ────────────────────────────────────────────────────── */
   function loadData() {
     return new Promise(res => {
-      bmlLoadData(stored => {
-        data = stored || DEFAULT_DATA;
-        bmlLoadHotkeys(map => {
-          hotkeys = map || {};
-          res();
+      const finish = () => {
+        bmlLoadLibrary(stored => {
+          data = stored || DEFAULT_DATA;
+          bmlLoadHotkeys(map => {
+            hotkeys = map || {};
+            res();
+          });
         });
-      });
+      };
+      try {
+        chrome.runtime.sendMessage({ type: 'BML_ENSURE_PRIVATE_LIBRARY' }, () => {
+          void chrome.runtime.lastError;
+          finish();
+        });
+      } catch (_) {
+        finish();
+      }
     });
   }
 
   function saveData() {
-    bmlSaveData(data, err => {
+    bmlSaveLibrary(data, err => {
       if (err) showToast('Save failed: ' + err.message, 'error');
     });
   }
@@ -1679,7 +1689,7 @@
   }
 
   function reloadSidebarLibrary(doneMsg) {
-    bmlLoadData(stored => {
+    bmlLoadLibrary(stored => {
       data = stored || DEFAULT_DATA;
       bmlLoadHotkeys(map => {
         hotkeys = map || {};
@@ -2050,9 +2060,11 @@
       hotkeys = changes[BML_HOTKEYS_KEY].newValue || {};
       if (document.getElementById('bml-root')) renderGroups();
     }
-    if (changes[BML_DATA_KEY]) {
-      data = changes[BML_DATA_KEY].newValue || { groups: [] };
-      if (document.getElementById('bml-root')) renderGroups();
+    if (changes[BML_DATA_KEY] || changes[BML_PRIVATE_KEY]) {
+      bmlLoadLibrary(stored => {
+        data = stored || { groups: [] };
+        if (document.getElementById('bml-root')) renderGroups();
+      });
     }
     if (changes.bml_linked_file) updateRefreshButton();
     if (changes.bml_github_sync) {
@@ -2095,7 +2107,7 @@
     }
     const item = typeof bmlFindItemById === 'function' ? bmlFindItemById(data, 'spsearch1') : null;
     if (!item) {
-      showToast('Refresh the library to load SharePoint Course Search', 'error');
+      showToast('Refresh the library to load Sharepoint Search', 'error');
       return;
     }
     executeItem(item);

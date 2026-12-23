@@ -145,6 +145,69 @@ function bmlMergeLibraryRoots(roots) {
   });
 }
 
+/** Add private-library URL groups that are not already stored. Never removes user groups. */
+function bmlMergeUrlGroups(groups) {
+  return new Promise(resolve => {
+    const incoming = Array.isArray(groups) ? groups.filter(g => g && g.id) : [];
+    if (!incoming.length) {
+      resolve({ merged: false });
+      return;
+    }
+    chrome.storage.sync.get(['bml_url_groups'], r => {
+      const current = Array.isArray(r.bml_url_groups) ? r.bml_url_groups.slice() : [];
+      let merged = false;
+      for (const group of incoming) {
+        const roots = Array.isArray(group.roots) ? group.roots.map(String).map(s => s.trim()).filter(Boolean) : [];
+        const existing = current.find(g => g && g.id === group.id);
+        if (!existing) {
+          current.push({
+            id: String(group.id),
+            name: String(group.name || group.id),
+            roots
+          });
+          merged = true;
+          continue;
+        }
+        if (!Array.isArray(existing.roots)) existing.roots = [];
+        for (const root of roots) {
+          if (!existing.roots.includes(root)) {
+            existing.roots.push(root);
+            merged = true;
+          }
+        }
+      }
+      if (!merged) {
+        resolve({ merged: false });
+        return;
+      }
+      chrome.storage.sync.set({ bml_url_groups: current }, () => {
+        resolve({ merged: true, error: chrome.runtime.lastError || null });
+      });
+    });
+  });
+}
+
+/** Load the local private library from the unpacked extension, if the file is present. */
+async function bmlSeedPrivateLibrary() {
+  let text = '';
+  try {
+    const res = await fetch(chrome.runtime.getURL(BML_PRIVATE_FILE));
+    if (!res.ok) return { seeded: false };
+    text = await res.text();
+  } catch (_) {
+    return { seeded: false };
+  }
+  if (!text.trim()) return { seeded: false };
+  const payload = bmlParseBookmarkletsJson(text);
+  const groups = (payload.data.groups || []).map(group => ({ ...group, private: true }));
+  await new Promise((resolve, reject) => {
+    bmlSavePrivateData({ groups }, err => err ? reject(err) : resolve());
+  });
+  await bmlMergeLibraryRoots(payload.roots);
+  await bmlMergeUrlGroups(payload.urlGroups);
+  return { seeded: true, groupCount: groups.length };
+}
+
 /** Seed Global URL Roots / URL groups from library JSON when storage is empty. */
 function bmlSeedUrlConfigIfEmpty(roots, urlGroups) {
   return new Promise(resolve => {
@@ -179,10 +242,22 @@ function bmlSeedUrlConfigIfEmpty(roots, urlGroups) {
 
 function bmlApplyBookmarkletsPayload(payload) {
   const fileName = payload.fileName || 'bookmarklets.json';
+  const split = bmlSplitLibrary(payload.data || { groups: [] });
+  payload.data = split.publicData;
   return new Promise((resolve, reject) => {
     bmlSaveData(payload.data, err => {
       if (err) return reject(new Error(err.message || String(err)));
-      bmlSaveHotkeys(payload.hotkeys, err2 => {
+      const savePrivate = (next) => {
+        if (!split.privateData.groups.length) {
+          next();
+          return;
+        }
+        bmlSavePrivateData(split.privateData, privateErr => {
+          if (privateErr) reject(new Error(privateErr.message || String(privateErr)));
+          else next();
+        });
+      };
+      savePrivate(() => bmlSaveHotkeys(payload.hotkeys, err2 => {
         if (err2) return reject(new Error(err2.message || String(err2)));
         const finish = () => {
           const patch = {
@@ -213,7 +288,7 @@ function bmlApplyBookmarkletsPayload(payload) {
           .then(() => bmlMergeLibraryRoots(payload.roots))
           .catch(() => ({ merged: false }))
           .then(finish);
-      });
+      }));
     });
   });
 }

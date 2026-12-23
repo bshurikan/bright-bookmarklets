@@ -25,7 +25,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   chrome.storage.sync.get([ROOTS_KEY, GROUPS_KEY], r => {
     const roots  = r[ROOTS_KEY] || [];
     const urlGrps = r[GROUPS_KEY] || [];
-    bmlLoadData(stored => {
+    bmlLoadLibrary(stored => {
     const bml    = stored || { groups: [] };
     const groups = bml.groups || [];
     const items  = groups.reduce((n, g) => n + (g.items?.length || 0), 0);
