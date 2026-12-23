@@ -415,17 +415,19 @@ function bmlNavLooksLikeCourse(course, courseTypeId) {
 async function bmlNavGetByOu(origin, ver, ou) {
   const id = String(ou || '').trim();
   if (!/^\d+$/.test(id)) return null;
+  const missing = { id, name: 'OU ' + id, code: '', typeName: '', typeId: '', isActive: true, lastAccessed: '', semester: '', startDate: '', alias: '', missing: true };
   try {
     const course = await bmlNavApiGet(origin, '/d2l/api/lp/' + ver + '/courses/' + id);
     return bmlNavNormCourse(course);
   } catch (e) {
-    if (e.status && e.status !== 404) throw e;
+    // 403 happens when this number is some other org unit, such as a group, not a course the user can open.
+    if (e.status && e.status !== 404 && e.status !== 403) throw e;
   }
   try {
     const ouInfo = await bmlNavApiGet(origin, '/d2l/api/lp/' + ver + '/orgstructure/' + id);
     return bmlNavNormCourse(ouInfo);
   } catch (e) {
-    if (e.status === 404) return { id, name: 'OU ' + id, code: '', typeName: '', typeId: '', isActive: true, lastAccessed: '', semester: '', startDate: '', alias: '', missing: true };
+    if (e.status === 404 || e.status === 403) return missing;
     throw e;
   }
 }
@@ -455,6 +457,34 @@ function bmlNavParseQuery(query) {
   const ou = /^\d{5,}$/.test(raw) ? raw : '';
   const extras = tokens.filter(t => t !== subject && t !== number && t !== semester);
   return { raw, tokens, semester, subject, number, extras, ou };
+}
+
+// OLP offering codes are numeric, sometimes with a section suffix: 1003007 or 1003007-02.
+function bmlNavParseOlpCode(value) {
+  const m = String(value || '').trim().match(/^(\d{5,8})(?:[-_](\d{2}))?$/);
+  if (!m) return null;
+  return { number: m[1], section: m[2] || '' };
+}
+
+function bmlNavOlpCodeParts(course) {
+  const hay = String(course?.code || '');
+  let m = hay.match(/(?:^|[^0-9])(\d{5,8})[-_](\d{2})(?:[^0-9]|$)/);
+  if (m) return { number: m[1], section: m[2] };
+  // Sectioned OLP offerings use DEOL02 rather than a hyphenated suffix.
+  m = hay.match(/(?:^|[^0-9])(\d{5,8})(?:[_-][A-Z0-9]+)*?[_-](?:DE)?OL(\d{2})(?:[^0-9]|$)/i);
+  if (m) return { number: m[1], section: m[2] };
+  m = hay.match(/(?:^|[^0-9])(\d{5,8})(?:[^0-9]|$)/);
+  if (!m) return null;
+  return { number: m[1], section: '' };
+}
+
+function bmlNavCourseMatchesOlp(course, olp) {
+  if (!course || !olp) return false;
+  const parts = bmlNavOlpCodeParts(course);
+  if (!parts || parts.number !== olp.number) return false;
+  if (olp.section) return parts.section === olp.section;
+  // A bare code such as 1003007 should not take 1003007-02 when the unsuffixed offering exists.
+  return !parts.section;
 }
 
 function bmlNavNeedleKey(origin, kind, query) {
@@ -840,7 +870,11 @@ async function bmlNavSearch(query, hintUrl, onPartial) {
     };
   }
 
-  if (parsed.ou) add(await bmlNavGetByOu(origin, ver, parsed.ou));
+  if (parsed.ou) {
+    const byOu = await bmlNavGetByOu(origin, ver, parsed.ou);
+    // A numeric OLP code can collide with an unrelated org unit id. Keep searching by code.
+    if (byOu && !byOu.missing && bmlNavLooksLikeCourse(byOu, courseTypeId)) add(byOu);
+  }
 
   const cached = bmlNavCachedCoursesForQuery(origin, parsed);
   cached.courses.forEach(add);
@@ -925,6 +959,20 @@ async function bmlNavSearch(query, hintUrl, onPartial) {
   if (digitToken && parsed.tokens.join('_') !== digitToken) {
     jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', digitToken, { ...pageOpts, onUpdate }).catch(() => []));
   }
+  const olp = bmlNavParseOlpCode(q);
+  if (olp) {
+    const needles = [q, olp.number];
+    if (olp.section) {
+      needles.push(
+        olp.number + '-' + olp.section,
+        olp.number + '_' + olp.section,
+        olp.number + '_OLP_DEOL' + olp.section
+      );
+    }
+    for (const needle of [...new Set(needles)]) {
+      jobs.push(bmlNavFetchNeedle(origin, ver, courseTypeId, 'code', needle, { ...pageOpts, onUpdate }).catch(() => []));
+    }
+  }
 
   if (jobs.length) await Promise.all(jobs);
   await Promise.all(aliasJobs);
@@ -958,6 +1006,19 @@ function bmlNavPickCodeMatch(results, line, semester) {
   let hits = (results || []).filter(c => c && c.id && !c.missing);
   if (semester) hits = hits.filter(c => bmlNavCourseSemesterCode(c) === semester);
   if (!hits.length) return null;
+  const olp = bmlNavParseOlpCode(line);
+  if (olp) {
+    const olpHits = hits.filter(course => bmlNavCourseMatchesOlp(course, olp));
+    if (olpHits.length) hits = olpHits;
+    else if (!olp.section) {
+      // If every offering for this number is sectioned, keep those rather than failing the lookup.
+      const related = hits.filter(course => (bmlNavOlpCodeParts(course) || {}).number === olp.number);
+      if (!related.length) return null;
+      hits = related;
+    } else {
+      return null;
+    }
+  }
   const parsed = bmlNavParseQuery(line);
   const aliases = BML_NAV_SEED_ALIASES;
   hits = bmlNavSortResults(hits, parsed.tokens, line, aliases);
@@ -1011,7 +1072,8 @@ async function bmlNavResolveCodes(lines, semester, hintUrl, onProgress) {
     const raw = line.trim();
     if (!raw) return { input: '', ou: '', status: 'empty' };
     const existing = bmlNavExtractOu(raw);
-    if (existing && (/^\d+$/.test(raw) || /https?:|\/d2l\//i.test(raw) || /[?&]ou=/i.test(raw))) {
+    const pastedOu = existing && (/https?:|\/d2l\//i.test(raw) || /[?&]ou=/i.test(raw));
+    if (pastedOu) {
       done++;
       if (onProgress) onProgress(done, total);
       return { input: raw, ou: existing, status: 'ok' };
@@ -1024,6 +1086,15 @@ async function bmlNavResolveCodes(lines, semester, hintUrl, onProgress) {
         if (unknown.length) {
           const hydrated = await bmlNavHydrateSemesters(unknown, origin, ver, 24);
           hit = bmlNavPickCodeMatch(hydrated, raw, sem);
+        }
+      }
+      // Bare digits can be an OLP course code or a pasted OU. Prefer the course code.
+      if (!hit && /^\d{5,}$/.test(raw)) {
+        const byOu = await bmlNavGetByOu(origin, ver, raw);
+        const courseTypeId = await bmlNavCourseTypeId(origin, ver);
+        if (byOu && !byOu.missing && bmlNavLooksLikeCourse(byOu, courseTypeId) &&
+            (!sem || bmlNavCourseSemesterCode(byOu) === sem || !bmlNavCourseSemesterCode(byOu))) {
+          hit = byOu;
         }
       }
       done++;
