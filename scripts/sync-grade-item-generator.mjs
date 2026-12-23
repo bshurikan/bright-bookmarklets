@@ -12,20 +12,16 @@ const item = data.groups.flatMap(g => g.items).find(i => i.id === 'bulk-create-g
 if (!item) throw new Error('Grades item not found');
 
 item.config = { ...(item.config || {}), code };
+item.description =
+  'Gradebook editor: view existing items, edit cards, copy cards or selected items as drafts, then Save Changes (or Close to discard). Reloads after a successful save.';
 item.notes =
-  'Run on any page inside a course. Auto-detects Weighted vs Points gradebook and loads existing categories. ' +
-  'Add individual rows or a numbered series (e.g. Quiz 1–10) with Name, Type, Points, Weight, and Category, then Create All via the Brightspace LE API. ' +
-  'Uses LE 1.89+ so Weight sticks (older APIs ignore Weight and Brightspace defaults to 10%). ' +
-  'Categories marked auto-weight distribute item weights themselves.';
+  'Run on any page inside a course. Existing grade items appear as editable cards (expand to set name, type, points, weight, category, and scheme). ' +
+  'Card copy and Copy Selected add local drafts until you click Save Changes. Copied items keep settings, but linked tools stay unlinked. Existing item types stay locked. ' +
+  'Quick add / New item also create local drafts. Close discards unsaved drafts and edits. ' +
+  'Uses LE 1.89+ so Weight sticks (older APIs ignore Weight and Brightspace defaults to 10%). Categories marked auto-weight distribute item weights themselves.';
 
 writeFileSync(p, JSON.stringify(data, null, 2) + '\n');
-for (const dest of [
-  join(saves, 'bookmarklets.local-wip.json'),
-  join(root, 'bookmarklets.json'),
-  join(root, 'bookmarklets.local-wip.json')
-]) {
-  copyFileSync(p, dest);
-}
+copyFileSync(p, join(saves, 'bookmarklets.local-wip.json'));
 
-const ok = code.includes("API_VER = '1.89'") && code.includes('weightApiSupported');
-console.log(ok ? 'synced Grade Item Generator (Weight fix)' : 'synced but markers missing');
+const ok = code.includes('Copy Selected') && code.includes("API_VER = '1.89'") && code.includes('Save Changes');
+console.log(ok ? 'synced Grades editor' : 'synced but markers missing');
