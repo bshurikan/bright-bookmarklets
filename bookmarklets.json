@@ -309,7 +309,7 @@
           "emoji": "🔎",
           "id": "spsearch1",
           "name": "Sharepoint Search",
-          "notes": "Works from CourseLink by jumping to SharePoint and continuing the search there. On SharePoint, search stays in the current library, opens a single matching course folder under 02_Course Files, and falls back to library-scoped SharePoint results when needed. Toggle Include files to drop the folder-only filter. History and pins sync through the extension so CourseLink and SharePoint share them.",
+          "notes": "Keyboard shortcut: Ctrl+Shift+Alt+Z. Works from CourseLink by jumping to SharePoint and continuing the search there. On SharePoint, search stays in the current library, opens a single matching course folder under 02_Course Files, and falls back to library-scoped SharePoint results when needed. Toggle Include files to drop the folder-only filter. History and pins sync through the extension so CourseLink and SharePoint share them.",
           "type": "script"
         }
       ],
