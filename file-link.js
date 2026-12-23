@@ -187,6 +187,39 @@ function bmlMergeUrlGroups(groups) {
   });
 }
 
+function bmlPrivateLibraryContentKey(groups) {
+  return JSON.stringify((Array.isArray(groups) ? groups : []).map(group => ({
+    id: group?.id || '',
+    name: group?.name || '',
+    emoji: group?.emoji || '',
+    items: (Array.isArray(group?.items) ? group.items : []).map(item => ({
+      id: item?.id || '',
+      name: item?.name || '',
+      type: item?.type || '',
+      emoji: item?.emoji || '',
+      bg: item?.bg || '',
+      description: item?.description || '',
+      notes: item?.notes || '',
+      config: item?.config || null
+    }))
+  })));
+}
+
+function bmlPreservePrivateGroupSettings(fileGroups, storedGroups) {
+  const storedById = new Map((Array.isArray(storedGroups) ? storedGroups : []).map(group => [group.id, group]));
+  return fileGroups.map(group => {
+    const prev = storedById.get(group.id);
+    const next = { ...group, private: true };
+    if (prev && Array.isArray(prev.urlGroupIds)) next.urlGroupIds = prev.urlGroupIds.slice();
+    if (prev && typeof prev.collapsed === 'boolean') next.collapsed = prev.collapsed;
+    return next;
+  });
+}
+
+function bmlLoadPrivateDataAsync() {
+  return new Promise(resolve => bmlLoadPrivateData(resolve));
+}
+
 /** Load the local private library from the unpacked extension, if the file is present. */
 async function bmlSeedPrivateLibrary() {
   let text = '';
@@ -199,7 +232,17 @@ async function bmlSeedPrivateLibrary() {
   }
   if (!text.trim()) return { seeded: false };
   const payload = bmlParseBookmarkletsJson(text);
-  const groups = (payload.data.groups || []).map(group => ({ ...group, private: true }));
+  const fileGroups = (payload.data.groups || []).map(group => ({ ...group, private: true }));
+  const stored = await bmlLoadPrivateDataAsync();
+  const storedGroups = Array.isArray(stored?.groups) ? stored.groups : [];
+  // Settings edits such as URL-group toggles live in storage. Reloading the
+  // private file on every sidebar open must not put the file's groups back.
+  if (storedGroups.length && bmlPrivateLibraryContentKey(storedGroups) === bmlPrivateLibraryContentKey(fileGroups)) {
+    await bmlMergeLibraryRoots(payload.roots);
+    await bmlMergeUrlGroups(payload.urlGroups);
+    return { seeded: false, unchanged: true, groupCount: storedGroups.length };
+  }
+  const groups = bmlPreservePrivateGroupSettings(fileGroups, storedGroups);
   await new Promise((resolve, reject) => {
     bmlSavePrivateData({ groups }, err => err ? reject(err) : resolve());
   });
