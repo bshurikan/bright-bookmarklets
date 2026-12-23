@@ -145,6 +145,50 @@ function bmlMergeLibraryRoots(roots) {
   });
 }
 
+/** Install the shared library's URL groups for every user. Extra local groups stay. */
+function bmlApplyLibraryUrlGroups(groups) {
+  return new Promise(resolve => {
+    const incoming = Array.isArray(groups) ? groups.filter(g => g && g.id) : [];
+    if (!incoming.length) {
+      resolve({ applied: false });
+      return;
+    }
+    chrome.storage.sync.get(['bml_url_groups'], r => {
+      const current = Array.isArray(r.bml_url_groups) ? r.bml_url_groups.slice() : [];
+      let changed = false;
+      for (const group of incoming) {
+        const roots = Array.isArray(group.roots) ? group.roots.map(String).map(s => s.trim()).filter(Boolean) : [];
+        const next = {
+          id: String(group.id),
+          name: String(group.name || group.id),
+          roots
+        };
+        if (group.emoji) next.emoji = String(group.emoji);
+        if (typeof group.collapsed === 'boolean') next.collapsed = group.collapsed;
+        const index = current.findIndex(g => g && g.id === next.id);
+        if (index < 0) {
+          current.push(next);
+          changed = true;
+          continue;
+        }
+        const prev = current[index] || {};
+        const sameRoots = JSON.stringify(Array.isArray(prev.roots) ? prev.roots : []) === JSON.stringify(roots);
+        if (prev.name !== next.name || !sameRoots || (next.emoji && prev.emoji !== next.emoji)) {
+          current[index] = { ...prev, ...next, roots };
+          changed = true;
+        }
+      }
+      if (!changed) {
+        resolve({ applied: false });
+        return;
+      }
+      chrome.storage.sync.set({ bml_url_groups: current }, () => {
+        resolve({ applied: true, error: chrome.runtime.lastError || null });
+      });
+    });
+  });
+}
+
 /** Add private-library URL groups that are not already stored. Never removes user groups. */
 function bmlMergeUrlGroups(groups) {
   return new Promise(resolve => {
@@ -325,9 +369,11 @@ function bmlApplyBookmarkletsPayload(payload) {
             resolve({ name: fileName });
           });
         };
-        // First installs pick up Global URL Roots; later library updates add any new roots.
+        // Library URL groups are shared. Install them for every user, then add any new roots.
         bmlSeedUrlConfigIfEmpty(payload.roots, payload.urlGroups)
           .catch(() => ({ seededRoots: false }))
+          .then(() => bmlApplyLibraryUrlGroups(payload.urlGroups))
+          .catch(() => ({ applied: false }))
           .then(() => bmlMergeLibraryRoots(payload.roots))
           .catch(() => ({ merged: false }))
           .then(finish);

@@ -636,11 +636,13 @@
     // Check if any linked URL group has a root matching the current page
     const hostname = window.location.hostname;
     const port = window.location.port;
-    for (const ugId of linkedIds) {
-      const ug = cachedUrlGroups.find(g => g.id === ugId);
-      if (ug && ug.roots.some(p => matchesRoot(p, hostname, port))) return true;
-    }
-    return false;
+    const knownGroups = linkedIds
+      .map(ugId => cachedUrlGroups.find(g => g.id === ugId))
+      .filter(Boolean);
+    // A library can name URL groups this install has not received yet.
+    // Keep the group visible until those shared URL groups are installed.
+    if (!knownGroups.length) return true;
+    return knownGroups.some(ug => (ug.roots || []).some(p => matchesRoot(p, hostname, port)));
   }
 
   let cachedUrlGroups = [];

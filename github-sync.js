@@ -31,6 +31,7 @@ function bmlLibraryFingerprint(data, hotkeys) {
     id: g.id || '',
     name: g.name || '',
     emoji: g.emoji || '',
+    urlGroupIds: Array.isArray(g.urlGroupIds) ? g.urlGroupIds.slice() : [],
     items: (Array.isArray(g.items) ? g.items : []).map(it => ({
       id: it.id || '',
       name: it.name || '',
@@ -205,6 +206,9 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
   }
 
   if (sameAsLocal) {
+    // Groups may already match while this install never received the library URL groups.
+    await bmlApplyLibraryUrlGroups(payload.urlGroups);
+    await bmlMergeLibraryRoots(payload.roots);
     const meta = {
       ...prevMeta,
       etag: remote.etag || prevMeta.etag || null,
@@ -220,9 +224,6 @@ async function bmlSyncBookmarkletsFromGithub(opts = {}) {
     await bmlSetGithubMeta(meta);
     return { ok: true, unchanged: true, applied: false, meta, groupCount };
   }
-
-  const previous = await bmlLoadDataAsync();
-  bmlPreserveUrlGroupIds(payload.data.groups || [], previous.groups || []);
 
   const appliedAt = Date.now();
   const meta = {
@@ -257,15 +258,16 @@ async function bmlSeedBundledBookmarkletsIfEmpty() {
   const text = await res.text();
   const payload = bmlParseBookmarkletsJson(text);
 
-  // Always try to seed Global URL Roots when empty (even if bookmarklets already exist).
+  // Always install the shared library URL groups, and seed roots when empty.
   const rootSeed = await bmlSeedUrlConfigIfEmpty(payload.roots, payload.urlGroups);
+  const urlGroupApply = await bmlApplyLibraryUrlGroups(payload.urlGroups);
   const rootMerge = await bmlMergeLibraryRoots(payload.roots);
 
   if (existing?.groups?.length) {
     return {
       seeded: false,
       seededRoots: !!rootSeed?.seededRoots || !!rootMerge?.merged,
-      seededUrlGroups: !!rootSeed?.seededGroups,
+      seededUrlGroups: !!rootSeed?.seededGroups || !!urlGroupApply?.applied,
       groupCount: existing.groups.length
     };
   }

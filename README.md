@@ -21,7 +21,7 @@ Built for course-ops workflows (copy components, roll over, Turnitin re-enable, 
 | **Multi-hop scripts** | Background re-inject after navigate / click / wait (`__bmlNavigate`, stash, Save handoffs) |
 | **Opener + poll scripts** | Copy Components / Turnitin flows that drive a child window |
 | **Hotkeys 1-9** | Speed-dial slots (`Ctrl/Cmd+Shift+1-4` suggested) |
-| **URL roots** | Extension only injects / runs on host patterns you allow |
+| **URL roots** | Extension only injects / runs on host patterns you allow. Library URL groups apply to every user on update |
 | **JSON sync** | Import / Export / Refresh from a linked `bookmarklets.json` |
 | **GitHub library** | One-click pull of `bookmarklets.json` from this repo; daily background check |
 | **Themes** | Aurora (default), Oceanic, Midnight, Light - shared across sidebar, popup, options |
